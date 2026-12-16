@@ -475,7 +475,9 @@ await check('wait_for: a short check that always returns a picture (focused on w
   // Not appearing is not an error: a picture of the page comes back, so the agent decides the next move.
   assert(!t.isError && /Not there after 2 s/.test(text(t)) && t.content.some((c) => c.type === 'image'), text(t));
   assert(/^⏳ [12]s "never shows up" · Claude · /u.test(during), `chip while waiting: ${during}`);
-  const after = await chip();
+  // The chip is put back just after the result goes out, so give a slow runner a moment.
+  let after = await chip();
+  for (let i = 0; i < 15 && after.startsWith('⏳'); i++) { await new Promise((r) => setTimeout(r, 100)); after = await chip(); }
   assert(!after.startsWith('⏳'), `chip after the wait: ${after}`);
   const log = await sw.evaluate(async () => (await chrome.storage.session.get('activity')).activity || []);
   assert(log.some((e) => e.tool === 'wait_for' && /never shows up.*up to 2 s/.test(e.summary)), JSON.stringify(log.slice(0, 3)));
