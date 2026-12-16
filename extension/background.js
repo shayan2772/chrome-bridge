@@ -110,7 +110,8 @@ function send(sock, msg) {
 async function onHubMessage(sock, raw) {
   let msg;
   try { msg = JSON.parse(raw); } catch { return; }
-  if (msg.type === 'welcome') { sendConfig(); return setStatus('connected', `hub on port ${(await getSettings()).port}`); }
+  if (msg.type === 'welcome') { sendConfig(); maybeCheckUpdate(); return setStatus('connected', `hub on port ${(await getSettings()).port}`); }
+  if (msg.type === 'update-result') { const w = updateWaits.get(msg.id); if (w) { updateWaits.delete(msg.id); w(msg); } return; }
   if (msg.type === 'error') return setStatus('error', msg.error);
   if (msg.type === 'sessions') return chrome.storage.session.set({ sessions: msg.sessions, using: msg.using || [] });
   if (msg.type === 'session-status') {
@@ -132,7 +133,48 @@ async function onHubMessage(sock, raw) {
 // Keep the service worker alive (Chrome 116+ extends its lifetime while a WebSocket has traffic).
 setInterval(() => { if (ws) send(ws, { type: 'ping' }); }, 20000);
 chrome.alarms.create('reconnect', { periodInMinutes: 0.5 });
-chrome.alarms.onAlarm.addListener((a) => { if (a.name === 'reconnect') connect(); });
+chrome.alarms.onAlarm.addListener((a) => { if (a.name === 'reconnect') connect(); if (a.name === 'update-check') checkForUpdate(); });
+chrome.alarms.create('update-check', { periodInMinutes: 360 });
+
+// ---------------------------------------------------------------- updates
+// The hub runs from the user's git clone, so it does the work (server/src/update.js): git fetch to check, a fast-forward
+// pull plus npm install to update. The popup shows a banner with an Update button; a new version also gets one
+// notification. After an update the extension reloads itself from the same folder.
+const updateWaits = new Map();
+function hubUpdate(type, timeoutMs) {
+  return new Promise((resolve) => {
+    if (ws?.readyState !== WebSocket.OPEN) return resolve({ ok: false, error: 'Start an agent session first: the update runs through it.' });
+    const id = crypto.randomUUID();
+    const timer = setTimeout(() => { updateWaits.delete(id); resolve({ ok: false, error: 'The running server is too old to update from here. Restart your agent session, then try again.' }); }, timeoutMs);
+    updateWaits.set(id, (msg) => { clearTimeout(timer); resolve(msg); });
+    send(ws, { type, id });
+  });
+}
+async function checkForUpdate() {
+  const r = await hubUpdate('update-check', 45000);
+  if (!r.ok) return r;
+  const u = r.result;
+  await chrome.storage.local.set({ update: u });
+  const { updateNotified } = await chrome.storage.local.get('updateNotified');
+  if (u.behind > 0 && u.latest && u.latest !== u.current && updateNotified !== u.latest) {
+    await chrome.storage.local.set({ updateNotified: u.latest });
+    chrome.notifications.create('cb-update', { type: 'basic', iconUrl: 'icons/icon-128.png', title: `Chrome Bridge ${u.latest} is out`,
+      message: 'Open the Chrome Bridge popup and press Update.', priority: 0 });
+  }
+  return r;
+}
+async function maybeCheckUpdate() {
+  const { update } = await chrome.storage.local.get('update');
+  if (!update?.checkedAt || Date.now() - update.checkedAt > 6 * 3600e3) checkForUpdate();
+}
+async function installUpdate() {
+  const r = await hubUpdate('update-run', 330000);
+  if (r.ok && r.result.updated) {
+    await chrome.storage.local.set({ update: { ...r.result, behind: 0, current: r.result.version, latest: r.result.version, checkedAt: Date.now(), justUpdated: r.result.version } });
+    setTimeout(() => chrome.runtime.reload(), 1500);
+  }
+  return r;
+}
 chrome.runtime.onStartup.addListener(() => ensureName().then(connect));
 chrome.runtime.onInstalled.addListener(() => ensureName().then(connect));
 // The MCP server enforces uploads, screenshots and wait times, so it gets those settings from here.
@@ -160,6 +202,8 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
   if (m?.type === 'stop-session' && ownPage) { stopSession(m.sessionId, m.stop !== false).then(() => reply(true)); return true; }
   if (m?.type === 'reconnect') { try { ws?.close(); } catch {} ws = null; connect().then(() => reply(true)); return true; }
   // The popup's Remote access switch while the remote service isn't running: the hub starts it (no command needed).
+  if (m?.type === 'update-check' && ownPage) { checkForUpdate().then(reply); return true; }
+  if (m?.type === 'update-run' && ownPage) { installUpdate().then(reply); return true; }
   if (m?.type === 'remote-start' && ownPage) {
     const ok = ws?.readyState === WebSocket.OPEN;
     if (ok) ws.send(JSON.stringify({ type: 'remote-start' }));
@@ -449,6 +493,7 @@ function onNotifButton(id, idx) {
 }
 chrome.notifications?.onButtonClicked.addListener(onNotifButton);
 chrome.notifications?.onClicked.addListener(async (id) => {
+  if (id === 'cb-update') { chrome.notifications.clear(id); chrome.action.openPopup?.().catch(() => {}); return; } // the update banner is in the popup
   const m = /^cb-wait-(\d+)$/.exec(id);
   if (m) { showTab(Number(m[1])); return; }           // CAPTCHA/login: go to the tab that needs you
   if (id.startsWith('cb-sess-')) {                     // permission/turn-end: go to that session's tab, then clear

@@ -5,15 +5,16 @@
 // their calls through it. If the hub exits, a client takes over the port and the extensions reconnect.
 
 import http from 'node:http';
+import { checkUpdate, runUpdate } from './update.js';
 import crypto from 'node:crypto';
 import { WebSocketServer, WebSocket } from 'ws';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Raised whenever the hub learns something new (v2: POST /session-status for the hooks; v3: agent names, hook session
-// matching; v4: starts remote access for the popup). A newer server that joins an older hub asks it to hand over, so an
-// update reaches everyone without killing other sessions.
-export const HUB_VERSION = Number(process.env.BRIDGE_HUB_VERSION) || 4;
+// matching; v4: starts remote access for the popup; v5: checks for and installs updates for the popup). A newer server
+// that joins an older hub asks it to hand over, so an update reaches everyone without killing other sessions.
+export const HUB_VERSION = Number(process.env.BRIDGE_HUB_VERSION) || 5;
 
 function sameToken(a, b) {
   const x = Buffer.from(String(a || ''));
@@ -182,6 +183,13 @@ export class Bridge {
           for (const e of this.extensions.values()) if (e.ws === ws) e.config = msg.config || {};
         }
         else if (msg.type === 'remote-start') this.startRemote(true); // the popup's Remote access switch
+        else if (msg.type === 'update-check' || msg.type === 'update-run') {
+          // The popup's update banner. Only the extension (trusted by its ID) gets here.
+          const job = msg.type === 'update-run' ? runUpdate() : checkUpdate();
+          job.then((result) => ws.send(JSON.stringify({ type: 'update-result', id: msg.id, ok: true, result })),
+            (e) => ws.send(JSON.stringify({ type: 'update-result', id: msg.id, ok: false, error: e.message })));
+          if (msg.type === 'update-run') this.log('update requested from the popup');
+        }
       } else if (role === 'client') {
         if (msg.type === 'call') {
           try {

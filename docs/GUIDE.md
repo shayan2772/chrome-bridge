@@ -152,3 +152,15 @@ npm run hooks -- uninstall --agent cursor
   whenever they change. `BRIDGE_AUTO_SCREENSHOT` and `BRIDGE_AUTO_SCREENSHOT_SCALE`, if set in the server's
   environment, override the two screenshot settings.
 - Password field values are always hidden from the agent; that one is not a setting.
+
+## Updating
+
+- **Chrome Bridge checks GitHub for a new version** when an agent session connects and every 6 hours. When one
+  is out, an orange **Version X is out** bar appears at the top of the popup, and a notification pops up once.
+- **Press Update.** The local hub fast-forwards your clone (`git pull` from `main`) and reinstalls the server's
+  packages only if they changed. The extension then reloads itself.
+- **Restart your agent sessions** afterwards so they run the new server too. The popup reminds you.
+- It refuses, and tells you why, when your clone has local changes to tracked files or is on a branch other than
+  `main`. Update those by hand with `git pull`.
+- Versions before 0.15.0 don't have the button: update once by hand (`git pull`, then reload the extension in
+  `chrome://extensions`).

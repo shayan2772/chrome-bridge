@@ -258,3 +258,41 @@ $('rswitch').onclick = async () => {
 let pollTimer = 0;
 async function poll() { clearTimeout(pollTimer); await refreshRemote(); pollTimer = setTimeout(poll, remote ? 2000 : 6000); }
 poll();
+
+// ---------- update banner. The check and the update run in the hub (server/src/update.js) through the background worker.
+let updBusy = false, updError = '';
+function renderUpdate(u) {
+  const box = $('upd'), cur = chrome.runtime.getManifest().version;
+  box.classList.remove('done', 'err');
+  if (updBusy) return;
+  if (updError) { box.hidden = false; box.classList.add('err'); $('updT').textContent = 'Couldn\'t update'; $('updS').textContent = updError; $('updBtn').textContent = 'Try again'; return; }
+  if (u?.justUpdated === cur) {
+    box.hidden = false; box.classList.add('done');
+    $('updT').textContent = `Updated to ${cur}`; $('updS').textContent = 'Restart your agent sessions to use the new server too.';
+    return;
+  }
+  const newer = u && u.behind > 0 && u.latest && u.latest !== cur;
+  box.hidden = !newer;
+  if (!newer) return;
+  $('updT').textContent = `Version ${u.latest} is out`;
+  $('updS').textContent = u.reason || `You have ${cur}. Takes a few seconds.`;
+  $('updBtn').textContent = 'Update';
+  $('updBtn').disabled = !!u.reason;
+}
+$('updBtn').onclick = async () => {
+  updBusy = true; updError = '';
+  $('updBtn').disabled = true; $('updBtn').textContent = 'Updating…'; $('updS').textContent = 'Downloading the new version.';
+  const r = await chrome.runtime.sendMessage({ type: 'update-run' });
+  updBusy = false;
+  if (!r?.ok) updError = r?.error || 'Something went wrong.';
+  else if (!r.result.updated) updError = '';
+  $('updBtn').disabled = false;
+  if (r?.ok && r.result.updated) { $('updT').textContent = `Updated to ${r.result.version}`; $('updS').textContent = 'Reloading Chrome Bridge…'; $('upd').classList.add('done'); return; }
+  renderUpdate((await chrome.storage.local.get('update')).update);
+};
+chrome.storage.local.get('update').then(({ update }) => {
+  renderUpdate(update);
+  // A fresh check when the popup opens, if the last one is more than an hour old.
+  if (!update?.checkedAt || Date.now() - update.checkedAt > 3600e3) chrome.runtime.sendMessage({ type: 'update-check' }).then(() => chrome.storage.local.get('update')).then(({ update: u }) => renderUpdate(u));
+});
+chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && c.update) renderUpdate(c.update.newValue); });

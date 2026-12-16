@@ -160,6 +160,18 @@
 
   footer { display: flex; justify-content: space-between; padding: 10px 16px 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
   footer span { display: flex; align-items: center; gap: 5px; }
+  /* update banner: shown when a newer version is on GitHub, or right after updating */
+  .upd { display: flex; align-items: center; gap: 10px; margin: 0 12px 10px; padding: 10px 10px 10px 12px; border-radius: 12px;
+    background: linear-gradient(135deg, #f9731626, #f973160d); border: 1px solid #f9731640; }
+  .upd[hidden] { display: none; }
+  .upd .t { flex: 1; min-width: 0; }
+  .upd b { display: block; font-size: 12.5px; font-weight: 650; }
+  .upd span { display: block; color: var(--muted); font-size: 11px; }
+  .upd button { flex: none; border: 0; border-radius: 9px; padding: 7px 12px; font: inherit; font-size: 12px; font-weight: 650; cursor: pointer;
+    color: #1a0d05; background: linear-gradient(135deg, var(--accent2), var(--accent)); }
+  .upd button:disabled { opacity: .6; cursor: default; }
+  .upd.done { background: #22c55e14; border-color: #22c55e40; } .upd.done button { display: none; }
+  .upd.err { background: #ef444414; border-color: #ef444440; }
 </style>
 </head>
 <body>
@@ -170,6 +182,7 @@
     <button class="iconbtn gear" id="gear" title="Settings"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </header>
 
+  <div class="upd" id="upd" hidden><div class="t"><b id="updT"></b><span id="updS"></span></div><button id="updBtn" type="button">Update</button></div>
   <div id="main">
   <section class="hero" id="hero">
     <div class="who">This Chrome is called</div>
