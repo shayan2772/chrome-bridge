@@ -630,7 +630,7 @@ await check('popup: the gear opens the settings inside the popup, and changes sa
   const advOpen = await pg.$eval('.s-adv', (d) => d.open);
   const fits = await pg.evaluate(() => document.documentElement.scrollWidth <= 360);
   const pagesAfter = ctx.pages().length;
-  await sw.evaluate(() => chrome.storage.local.set({ waitDefaultMin: 10, popupView: 'main' }));
+  await setSettings({ waitDefaultMin: 10, popupView: 'main' });
   await pg.close();
   assert(rows === 6, `basic rows: ${rows}`);
   assert(pagesAfter === pagesBefore, 'the gear opened a new tab');
@@ -761,16 +761,16 @@ await check('tabs outside the session group are refused', async () => {
 });
 
 await check('blocked sites are refused', async () => {
-  await sw.evaluate(() => chrome.storage.local.set({ blockedSites: ['127.0.0.1'] }));
+  await setSettings({ blockedSites: ['127.0.0.1'] });
   const r = await call(A, 'navigate', { tabId, url: SITE });
-  await sw.evaluate(() => chrome.storage.local.set({ blockedSites: [] }));
+  await setSettings({ blockedSites: [] });
   assert(r.isError && text(r).includes('blocked'), text(r));
 });
 
 await check('pause switch refuses actions', async () => {
-  await sw.evaluate(() => chrome.storage.local.set({ paused: true }));
+  await setSettings({ paused: true });
   const r = await call(A, 'get_page_text', { tabId });
-  await sw.evaluate(() => chrome.storage.local.set({ paused: false }));
+  await setSettings({ paused: false });
   assert(r.isError && text(r).includes('paused'), text(r));
 });
 
