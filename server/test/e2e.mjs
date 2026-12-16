@@ -943,7 +943,8 @@ await check('hub hand-over: session B keeps working after session A exits', asyn
 let C = null;
 await check('a newer server takes the hub over from an older one, and both keep working', async () => {
   const hubBanner = async () => { try { return await (await fetch(`http://127.0.0.1:${PORT}/`)).text(); } catch { return ''; } };
-  assert((await hubBanner()).includes('v4'), `hub before: ${await hubBanner()}`);
+  const { HUB_VERSION } = await import('../src/bridge.js');
+  assert((await hubBanner()).includes(`v${HUB_VERSION}`), `hub before: ${await hubBanner()} (expected v${HUB_VERSION})`);
   C = await mcp('session-C', `test-session-C-${process.pid}`, { BRIDGE_HUB_VERSION: '99' });
   assert(await soon(async () => (await hubBanner()).includes('v99'), 15000), `hub never handed over: ${await hubBanner()}`);
   let okB = false, okC = false;
