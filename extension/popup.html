@@ -160,6 +160,11 @@
 
   footer { display: flex; justify-content: space-between; padding: 10px 16px 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
   footer span { display: flex; align-items: center; gap: 5px; }
+  footer .fr { gap: 10px; }
+  .chk { padding: 0; border: 0; background: none; color: var(--muted); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+  .chk:hover:not(:disabled) { color: var(--text); }
+  .chk:disabled { cursor: default; text-decoration: none; }
+  .chk.ok { color: #3ec26b; text-decoration: none; }
   /* update banner: shown when a newer version is on GitHub, or right after updating */
   .upd { display: flex; align-items: center; gap: 10px; margin: 0 12px 10px; padding: 10px 10px 10px 12px; border-radius: 12px;
     background: linear-gradient(135deg, #f9731626, #f973160d); border: 1px solid #f9731640; }
@@ -227,7 +232,7 @@
 
   <footer>
     <span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Local only · no login</span>
-    <span id="foot"></span>
+    <span class="fr"><span id="foot"></span><button class="chk" id="chk" type="button" title="Ask GitHub whether a newer Chrome Bridge is out">Check for updates</button></span>
   </footer>
 <script type="module" src="popup.js"></script>
 </body>

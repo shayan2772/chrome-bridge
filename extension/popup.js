@@ -290,9 +290,25 @@ $('updBtn').onclick = async () => {
   if (r?.ok && r.result.updated) { $('updT').textContent = `Updated to ${r.result.version}`; $('updS').textContent = 'Reloading Chrome Bridge…'; $('upd').classList.add('done'); return; }
   renderUpdate((await chrome.storage.local.get('update')).update);
 };
+// Asks GitHub (through the hub) whether a newer version is out. The footer link says what it found; the bar above
+// shows when there is something to install.
+let chkReset = null;
+async function checkNow(manual) {
+  const btn = $('chk'), cur = chrome.runtime.getManifest().version;
+  clearTimeout(chkReset); btn.disabled = true; btn.classList.remove('ok'); btn.textContent = 'Checking…';
+  const r = await chrome.runtime.sendMessage({ type: 'update-check' }).catch((e) => ({ ok: false, error: e.message }));
+  const { update } = await chrome.storage.local.get('update');
+  renderUpdate(update);
+  btn.disabled = false;
+  if (!r?.ok) { btn.textContent = manual ? 'Couldn\'t check' : 'Check for updates'; btn.title = r?.error || ''; }
+  else if (update?.behind > 0 && update.latest && update.latest !== cur) btn.textContent = 'Update available';
+  else { btn.textContent = 'Up to date'; btn.classList.add('ok'); }
+  chkReset = setTimeout(() => { btn.textContent = 'Check for updates'; btn.classList.remove('ok'); btn.title = 'Ask GitHub whether a newer Chrome Bridge is out'; }, 5000);
+}
+$('chk').onclick = () => checkNow(true);
 chrome.storage.local.get('update').then(({ update }) => {
   renderUpdate(update);
-  // A fresh check when the popup opens, if the last one is more than an hour old.
-  if (!update?.checkedAt || Date.now() - update.checkedAt > 3600e3) chrome.runtime.sendMessage({ type: 'update-check' }).then(() => chrome.storage.local.get('update')).then(({ update: u }) => renderUpdate(u));
+  // A fresh check every time the popup opens, unless one ran in the last two minutes.
+  if (!update?.checkedAt || Date.now() - update.checkedAt > 120e3) checkNow(false);
 });
 chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && c.update) renderUpdate(c.update.newValue); });
