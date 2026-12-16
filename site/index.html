@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chrome Bridge: your coding agent, in your real Chrome</title>
-<meta name="description" content="Claude Code, Cursor, Codex, Gemini CLI or Qoder drive your real, signed-in Chrome in a background tab, and tap you when they need a hand. Your sessions on your phone. Free, local, no login.">
+<title>Chrome Bridge: give your agent a browser, get a whole team</title>
+<meta name="description" content="Your coding agent takes over your real, signed-in Chrome and works any web app: Slack, AWS, Azure, LinkedIn, YouTube, your own tools. A DevOps engineer, QA tester and social manager in one free, local extension.">
 <meta name="theme-color" content="#f4f2ec">
 <meta property="og:title" content="Chrome Bridge">
-<meta property="og:description" content="Your coding agent, in your real Chrome. Free, local, no login.">
+<meta property="og:description" content="Give your agent a browser. Get a whole team. Free, local, no login.">
 <meta property="og:image" content="https://shayan2772.github.io/chrome-bridge/images/banner.webp">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
@@ -37,9 +37,9 @@
 <nav class="nav">
   <a class="brand" href="#top"><img src="logo.svg" alt="" width="34" height="34"><b>Chrome Bridge</b></a>
   <div class="links">
+    <a href="#team">Team</a>
+    <a href="#away">While you're away</a>
     <a href="#why">Features</a>
-    <a href="#phone">Phone</a>
-    <a href="#uses">Use cases</a>
     <a href="#setup">Set up</a>
   </div>
   <div class="right">
@@ -49,61 +49,192 @@
 </nav>
 
 <header class="hero" id="top">
-  <div class="hero-l">
-    <a class="tag" href="#phone"><i>New</i>Your sessions on your phone</a>
-    <h1>Your Agent, in Your Real Chrome</h1>
-    <p>Claude Code, Cursor, Codex, Gemini CLI or Qoder work in your signed-in Chrome, in a background tab: any site,
-      any web app. They tap you only for a login, a CAPTCHA or a payment.</p>
+  <a class="tag" href="#phone"><i>New</i>Your sessions on your phone</a>
+  <h1>Give Your Agent a Browser.<br><span class="hl">Get a Whole Team.</span></h1>
+  <p class="role-line">Your <span class="role"><b class="in">DevOps engineer</b></span></p>
+  <p class="sub">Claude Code, Cursor, Codex, Gemini CLI or Qoder take over your real, signed-in Chrome and work any web
+    app you use: Slack, AWS, Azure, LinkedIn, your own admin panels. In tabs of their own, while you keep working.</p>
+  <div class="hero-ctas">
     <a class="cta" href="#setup">Set Up Free<span><svg width="16" height="16"><use href="#arrow"/></svg></span></a>
-    <div class="proof">
-      <div class="stack">
-        <img src="agents/claude.svg" alt="Claude Code"><img src="agents/cursor.svg" alt="Cursor"><img src="agents/codex.svg" alt="Codex"><img src="agents/gemini.svg" alt="Gemini CLI">
-      </div>
-      <div><b>Works with 5 coding agents</b><span>Free, open source, no login</span></div>
-    </div>
+    <a class="ghost-l" href="#team">Watch the team work</a>
   </div>
-
-  <figure class="hero-art"><img src="assets/hero-hand.webp" width="928" height="1152" alt="A porcelain hand releasing smoke that forms a mouse pointer"></figure>
-
-  <div class="hero-r">
-    <div class="ask">
-      <img src="logo.svg" alt="" width="34" height="34">
-      <div class="ask-text"><small>Ask your agent to</small><span class="typed">post 3 times on LinkedIn this week</span></div>
+  <div class="proof">
+    <div class="stack">
+      <img src="agents/claude.svg" alt="Claude Code"><img src="agents/cursor.svg" alt="Cursor"><img src="agents/codex.svg" alt="Codex"><img src="agents/gemini.svg" alt="Gemini CLI"><img src="agents/qoder.svg" alt="Qoder">
     </div>
-    <ul class="ideas" aria-hidden="true">
-      <li>Upload and schedule this YouTube video</li>
-      <li>Find 20 leads and fill the sheet</li>
-      <li>Answer every comment on my last post</li>
-      <li>Make six hero images in Google Flow</li>
-      <li>Clear my inbox, drafts for me to OK</li>
-    </ul>
-    <div class="metric">
-      <small>Per click, screenshot included</small>
-      <b data-count="0.3" data-suffix=" s">0.3 s</b>
-      <em>Fast enough to feel live</em>
-    </div>
-    <h2 class="motto">Hand Off the<br>Busywork.</h2>
+    <div><b>Works with 5 coding agents and any MCP client</b><span>Free, open source, no login</span></div>
   </div>
 </header>
 
-<section class="strip" data-rv>
-  <p>Works with your coding agent</p>
-  <ul>
-    <li><img src="agents/claude.svg" alt="">Claude Code</li>
-    <li><img src="agents/cursor.svg" alt="">Cursor</li>
-    <li><img src="agents/codex.svg" alt="">Codex</li>
-    <li><img src="agents/gemini.svg" alt="">Gemini CLI</li>
-    <li><img src="agents/qoder.svg" alt="">Qoder</li>
-    <li><span class="mcp">MCP</span>Any MCP client</li>
-  </ul>
+<section class="mc-wrap" aria-label="Four agents working at once in one Chrome">
+  <div class="mc">
+    <div class="mc-top">
+      <span class="mc-live"><i></i>Live demo</span>
+      <b>4 agents working in your Chrome right now</b>
+      <span class="mc-stat"><b class="mc-n">0</b> actions</span>
+      <span class="mc-stat"><b>0</b> of your tabs touched</span>
+    </div>
+    <div class="mc-grid">
+      <div class="mc-p" style="--c:#ec4a25" data-steps='[["Opens CloudWatch: api-prod 5xx in alarm"],["Reads the logs: pool exhausted at 14:03"],["Matches it to deploy v2.41"],["Rollback ready, asks you for the OK"],["You said yes: rolled back, errors at 0.1%"]]'>
+        <div class="mc-h"><span class="mc-g"><img src="agents/claude.svg" alt="">Claude · On-call</span><span class="mc-u">console.aws.amazon.com/cloudwatch</span></div>
+        <div class="mc-b aw">
+          <div class="aw-l"><small>Alarms</small>
+            <span class="aw-r a1"><b>api-prod 5xx</b><em><i class="y">In alarm</i><i class="n">OK</i></em></span>
+            <span class="aw-r"><b>db-cpu</b><em><i class="n">OK</i></em></span>
+            <span class="aw-r"><b>queue-depth</b><em><i class="n">OK</i></em></span>
+          </div>
+          <div class="aw-c"><small>5xx rate, last hour</small>
+            <svg viewBox="0 0 200 70" preserveAspectRatio="none"><polyline class="l1" points="0,62 20,60 40,63 60,61 80,62 100,60 110,24 130,14 150,20 170,12 200,16"/><polyline class="l2" points="0,62 20,60 40,63 60,61 80,62 100,60 110,24 130,14 150,20 165,58 200,61"/></svg>
+            <span class="aw-pin">v2.41</span>
+            <span class="aw-fix">Roll back to v2.40? <b>Waiting for you</b></span>
+          </div>
+        </div>
+        <ul class="mc-log"></ul>
+      </div>
+      <div class="mc-p" style="--c:#2f6fe4" data-steps='[["Emulates an iPhone 15 on slow 3G"],["Finds the Pay button cut off at 390 px"],["Console: TypeError in Cart.tsx:42"],["Network: POST /api/checkout returns 500"],["Files bug #212 with a screenshot and a GIF"]]'>
+        <div class="mc-h"><span class="mc-g"><img src="agents/codex.svg" alt="">Codex · QA pass</span><span class="mc-u">staging.shop.example/checkout</span></div>
+        <div class="mc-b q2">
+          <div class="q2-ph"><span class="q2-dev">iPhone 15 · Slow 3G</span><i class="q2-hd"></i><i class="q2-im"></i><i class="q2-ln"></i><i class="q2-ln s"></i><span class="q2-pay">Pay $48.00 now</span></div>
+          <div class="q2-dt"><span class="q2-tb"><b>Console</b><b>Network</b></span>
+            <p class="q2-e">✕ TypeError: can't read 'price' · Cart.tsx:42</p>
+            <p class="q2-n"><span>GET /api/cart</span><em>200</em></p>
+            <p class="q2-n bad"><span>POST /api/checkout</span><em>500</em></p>
+            <p class="q2-bug">✓ Bug #212 filed · GIF attached</p>
+          </div>
+        </div>
+        <ul class="mc-log"></ul>
+      </div>
+      <div class="mc-p" style="--c:#6d43e0" data-steps='[["Reads #support: 14 new messages"],["Sends a checkout bug to #eng"],["Drafts 3 replies in your voice"],["Waits for your OK on the replies"],["Sent. #support is all caught up"]]'>
+        <div class="mc-h"><span class="mc-g"><img src="agents/qoder.svg" alt="">Qoder · Support</span><span class="mc-u">app.slack.com/client/support</span></div>
+        <div class="mc-b sk2">
+          <div class="sk2-side"><b>Acme</b><span># general</span><span class="sup"># support <em>14</em></span><span># eng</span></div>
+          <div class="sk2-main">
+            <p><b>Priya</b>Checkout fails on my phone<em class="t1">→ #eng</em></p>
+            <p><b>Tom</b>How do I export invoices?<em class="t2">Drafted</em></p>
+            <p><b>Lena</b>Can we do a demo Friday?<em class="t2">Drafted</em></p>
+            <span class="sk2-box"><span class="a">Thanks Priya, a fix goes out today.</span><span class="b">✓ 3 replies sent</span></span>
+          </div>
+        </div>
+        <ul class="mc-log"></ul>
+      </div>
+      <div class="mc-p" style="--c:#0a8f5a" data-steps='[["Schedules Monday&#39;s LinkedIn post"],["Schedules Wednesday&#39;s X thread"],["Uploads Friday&#39;s YouTube Short"],["Answers 12 comments"],["Week planned: 3 posts queued"]]'>
+        <div class="mc-h"><span class="mc-g"><img src="agents/gemini.svg" alt="">Gemini · Social</span><span class="mc-u">linkedin.com/feed</span></div>
+        <div class="mc-b so2">
+          <div class="so2-wk"><span class="d1"><small>Mon</small><b>LinkedIn post</b><em>✓</em></span><span class="d2"><small>Wed</small><b>X thread</b><em>✓</em></span><span class="d3"><small>Fri</small><b>YouTube Short</b><em>✓</em></span></div>
+          <div class="so2-c"><span>Comments answered</span><b class="so2-n">0</b></div>
+        </div>
+        <ul class="mc-log"></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="wall" aria-label="Apps it works in">
+  <p class="wall-t" data-rv>If you can open it in Chrome, your agent can work it</p>
+  <div class="mq"><div class="mq-t">
+    <span>Slack</span><span>AWS Console</span><span>Azure Portal</span><span>Google Cloud</span><span>GitHub</span><span>Jira</span><span>Linear</span><span>Notion</span><span>HubSpot</span><span>Salesforce</span><span>Shopify</span><span>Stripe</span><span>Vercel</span><span>Cloudflare</span><span>Datadog</span>
+  </div></div>
+  <div class="mq rev"><div class="mq-t">
+    <span>LinkedIn</span><span>YouTube Studio</span><span>X</span><span>Instagram</span><span>Gmail</span><span>Google Sheets</span><span>Google Ads</span><span>Canva</span><span>Google Flow</span><span>Figma</span><span>Zendesk</span><span>Intercom</span><span>WordPress</span><span>Supabase</span><span class="own">+ your internal tools</span>
+  </div></div>
+  <small class="wall-n">Names belong to their owners. Chrome Bridge isn't affiliated with them.</small>
+</section>
+
+<section id="team">
+  <div class="head" data-rv>
+    <div>
+      <span class="tag"><i>Team</i>Hire a team</span>
+      <h2>A Whole Team, Living in Your Browser</h2>
+      <p>Pick a role and watch it work. Same extension, same Chrome, a different web app.</p>
+    </div>
+  </div>
+  <div class="role-tabs ex-chips" role="tablist" aria-label="Roles" data-rv>
+    <button type="button" role="tab" data-ex="0"><small>01</small>DevOps</button>
+    <button type="button" role="tab" data-ex="1"><small>02</small>QA Tester</button>
+    <button type="button" role="tab" data-ex="2"><small>03</small>Support Desk</button>
+    <button type="button" role="tab" data-ex="3"><small>04</small>Social Media</button>
+    <button type="button" role="tab" data-ex="4"><small>05</small>YouTube</button>
+    <button type="button" role="tab" data-ex="5"><small>06</small>Researcher</button>
+  </div>
+  <div class="overview">
+    <div class="ov-text" data-rv>
+      <h3 data-r="title">Your On-Call DevOps Engineer</h3>
+      <p data-r="text"></p>
+      <ul class="checks" data-r="checks"></ul>
+      <div class="ov-apps"><small>Works in</small><span data-r="apps"></span></div>
+    </div>
+    <div class="ov-right" data-rv>
+      <figure class="scene" role="img" aria-label="An agent at work in Chrome: fixing an alarm in the AWS console, testing an app on a phone screen, answering Slack, posting on LinkedIn, scheduling a YouTube video and building a lead sheet">
+        <div class="bw">
+          <div class="bw-top">
+            <span class="lights"><i></i><i></i><i></i></span>
+            <span class="bw-tab">Inbox (3)</span>
+            <span class="bw-tab hide-s">Q4 plan · Docs</span>
+            <span class="bw-group"><i></i><span data-k="chip">Claude · On-call</span></span>
+            <span class="bw-tab on"><span class="bw-spin"></span><span data-k="tab">CloudWatch · Alarms</span></span>
+          </div>
+          <div class="bw-bar">
+            <span class="bw-nav">‹</span><span class="bw-nav">›</span>
+            <div class="bw-addr"><span class="lock"></span><span data-k="url">console.aws.amazon.com/cloudwatch</span></div>
+            <span class="bw-agent"><img data-k="alogo" src="agents/claude.svg" alt=""><b data-k="aname">Claude</b><span>working</span><i></i></span>
+          </div>
+          <div class="view">
+            <div class="pg-host"></div>
+            <div class="ptr"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 2l15 10.5-6.6 1.3 3.9 7.2-2.7 1.4-3.8-7.2L4.7 20z" fill="#141414" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg><span class="ring"></span></div>
+            <div class="say"><img src="agents/claude.svg" alt="" width="14" height="14"><b>Claude</b><span>Opens the page</span></div>
+            <div class="needs"><i></i><span class="nt">Needs you</span><span class="dn">Done</span></div>
+            <div class="ex-toast"></div>
+          </div>
+        </div>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="away" id="away">
+  <div class="away-l" data-rv>
+    <span class="tag light"><i>Away</i>While you're away</span>
+    <h2>It Keeps Watch<br>All Day.</h2>
+    <p>Give it a schedule and it checks, posts and reports on its own. Anything that sends or changes something still
+      waits for your OK, and you can give it from your phone.</p>
+    <small>Your agent runs the schedule (Claude Code's <code>/loop</code>, or a cron job) and Chrome Bridge does the
+      clicking. Your computer stays on, with Chrome open.</small>
+  </div>
+  <div class="away-r" data-rv>
+    <ol class="day">
+      <li><time>07:00</time><div><span class="ap">AWS</span><b>Checks last night's alarms and the bill</b><em>All green · $41 yesterday</em></div></li>
+      <li><time>09:00</time><div><span class="ap">LinkedIn</span><b>Publishes the post you approved</b><em>Posted</em></div></li>
+      <li><time>Every 30 min</time><div><span class="ap">Slack</span><b>Checks #support for anything new</b><em>2 replies drafted for you</em></div></li>
+      <li><time>12:00</time><div><span class="ap">Web</span><b>Watches five competitor pricing pages</b><em>1 price changed, logged in the sheet</em></div></li>
+      <li><time>16:00</time><div><span class="ap">Staging</span><b>Runs the QA pass on iPhone and desktop</b><em>1 bug filed with a GIF</em></div></li>
+      <li><time>18:00</time><div><span class="ap">Phone</span><b>Sends you the day's report</b><em>Delivered</em></div></li>
+    </ol>
+    <div class="away-note"><img src="logo.svg" alt=""><div><b>Chrome Bridge · Today</b><span>3 posts, 41 checks, 1 bug filed. 2 things need you.</span></div><small>now</small></div>
+  </div>
+</section>
+
+<section id="vs">
+  <div class="head" data-rv>
+    <div>
+      <span class="tag"><i>Why</i>Why a browser</span>
+      <h2>Why Not Just Use an API?</h2>
+      <p>An API covers what a company chooses to expose. Your browser covers everything you can do.</p>
+    </div>
+  </div>
+  <div class="vs" data-rv>
+    <div class="vs-col vs-k"><span></span><b>Set up per app</b><b>What it can reach</b><b>Logins and 2FA</b><b>Bot checks</b><b>You can watch it</b></div>
+    <div class="vs-col"><span>API integrations</span><p class="no">Keys, OAuth apps, code</p><p class="no">Only what the API exposes</p><p class="mid">Tokens to store and rotate</p><p class="mid">None to pass</p><p class="no">No</p></div>
+    <div class="vs-col"><span>Headless bots</span><p class="no">A script per site</p><p class="mid">Mostly public pages</p><p class="no">Stuck at the login</p><p class="no">Often blocked</p><p class="no">No</p></div>
+    <div class="vs-col win"><span><img src="logo.svg" alt="">Chrome Bridge</span><p class="yes">None, you're signed in</p><p class="yes">Anything you can click, internal tools too</p><p class="yes">You sign in once, it carries on</p><p class="yes">Hands the CAPTCHA to you</p><p class="yes">Yes, in a tab next to yours</p></div>
+  </div>
 </section>
 
 <section class="center" id="why">
   <div data-rv>
-    <span class="tag"><i>Why</i>Why Chrome Bridge</span>
-    <h2>Not a Headless Bot.<br>Your Real Chrome.</h2>
-    <p class="lead">Your agent uses the Chrome you already use, signed in to everything, in a tab of its own. You keep
-      working, and it asks you only when a step needs you.</p>
+    <span class="tag"><i>Trust</i>Built for your real accounts</span>
+    <h2>All That Power.<br>Still Answers to You.</h2>
+    <p class="lead">Handing an agent your AWS and your inbox only works if you stay in charge. Here's how Chrome Bridge
+      keeps it that way.</p>
   </div>
   <div class="fx" data-rv>
     <ol class="fx-list">
@@ -239,59 +370,12 @@
   </div>
 </section>
 
-<section class="overview">
-  <div class="ov-text" data-rv>
-    <span class="tag"><i>See</i>In your browser</span>
-    <h2>Watch It Work, or Don't</h2>
-    <p>An orange chip names the agent and its task. A glow marks its tab, and a pointer and label show every click and
-      keystroke. Anything that sends, it hands to you first.</p>
-    <a class="cta" href="https://github.com/shayan2772/chrome-bridge/blob/main/docs/GUIDE.md">Read the Guide<span><svg width="16" height="16"><use href="#arrow"/></svg></span></a>
-    <ul class="checks">
-      <li><svg width="16" height="16"><use href="#check"/></svg>Glow and pointer on every action</li>
-      <li><svg width="16" height="16"><use href="#check"/></svg>A tab group per session</li>
-      <li><svg width="16" height="16"><use href="#check"/></svg>One switch to pause it all</li>
-    </ul>
-  </div>
-  <div class="ov-right" data-rv>
-    <div class="ex-chips" role="tablist" aria-label="Examples">
-      <button type="button" role="tab" data-ex="0">LinkedIn</button>
-      <button type="button" role="tab" data-ex="1">YouTube</button>
-      <button type="button" role="tab" data-ex="2">Lead research</button>
-      <button type="button" role="tab" data-ex="3">Inbox</button>
-      <button type="button" role="tab" data-ex="4">Google Flow</button>
-    </div>
-    <figure class="scene" role="img" aria-label="An agent at work in Chrome: posting on LinkedIn and answering comments, uploading and scheduling a YouTube video, building a lead sheet, clearing an inbox, and making images in Google Flow">
-      <div class="bw">
-        <div class="bw-top">
-          <span class="lights"><i></i><i></i><i></i></span>
-          <span class="bw-tab">Inbox (3)</span>
-          <span class="bw-tab hide-s">Q4 plan · Docs</span>
-          <span class="bw-group"><i></i><span data-k="chip">Claude · LinkedIn</span></span>
-          <span class="bw-tab on"><span class="bw-spin"></span><span data-k="tab">Feed · LinkedIn</span></span>
-        </div>
-        <div class="bw-bar">
-          <span class="bw-nav">‹</span><span class="bw-nav">›</span>
-          <div class="bw-addr"><span class="lock"></span><span data-k="url">linkedin.com/feed</span></div>
-          <span class="bw-agent"><img data-k="alogo" src="agents/claude.svg" alt=""><b data-k="aname">Claude</b><span>working</span><i></i></span>
-        </div>
-        <div class="view">
-          <div class="pg-host"></div>
-          <div class="ptr"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 2l15 10.5-6.6 1.3 3.9 7.2-2.7 1.4-3.8-7.2L4.7 20z" fill="#141414" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg><span class="ring"></span></div>
-          <div class="say"><img src="agents/claude.svg" alt="" width="14" height="14"><b>Claude</b><span>Opens the page</span></div>
-          <div class="needs"><i></i><span class="nt">Needs you</span><span class="dn">Done</span></div>
-          <div class="ex-toast"></div>
-        </div>
-      </div>
-    </figure>
-  </div>
-</section>
-
 <section id="uses">
   <div class="head" data-rv>
     <div>
-      <span class="tag"><i>Use</i>Use cases</span>
-      <h2>If It Runs in Chrome, It's Automated</h2>
-      <p>Every web app you're signed in to becomes a tool your agent can use, in a tab next to yours.</p>
+      <span class="tag"><i>More</i>Use cases</span>
+      <h2>And Everything Else in a Tab</h2>
+      <p>Every web app you're signed in to becomes a tool your agent can use, with no API and no integration to build.</p>
     </div>
     <a class="more" href="https://github.com/shayan2772/chrome-bridge/blob/main/docs/TOOLS.md">See all 25 tools <svg width="14" height="14"><use href="#arrow"/></svg></a>
   </div>
@@ -299,20 +383,20 @@
     <article class="wide">
       <div class="u-text">
         <span class="num">01</span>
-        <h3>Grow Your Social Accounts</h3>
-        <p>Posts drafted in your voice, every comment answered, people researched before you reach out. Nothing goes out
-          until you say yes.</p>
-        <ul class="apps"><li>LinkedIn</li><li>YouTube</li><li>X</li><li>Instagram</li><li>Reddit</li><li>Threads</li><li>Gmail</li><li>Slack</li></ul>
+        <h3>Run Any Admin Dashboard</h3>
+        <p>Bulk-edit products, refund orders, pull the reports and change settings in the dashboards you already use,
+          including the ones with no API.</p>
+        <ul class="apps"><li>Shopify</li><li>Stripe</li><li>HubSpot</li><li>Salesforce</li><li>Google Ads</li><li>WordPress</li><li>Your own admin</li></ul>
       </div>
-      <img src="assets/use-apps.webp" width="900" height="604" loading="lazy" alt="Glass chat bubbles">
+      <img src="assets/use-settings.webp" width="900" height="604" loading="lazy" alt="Glass tiles, one with a check mark">
     </article>
     <article><span class="num">02</span><h3>Make Content in AI Tools</h3><p>Google Flow, Canva, ElevenLabs: prompt, pick the best takes, download the batch. This page's art was made that way.</p>
       <img src="assets/use-creative.webp" width="900" height="604" loading="lazy" alt="A glass prism splitting light into colours"></article>
-    <article><span class="num">03</span><h3>Run Your Admin Dashboards</h3><p>Shopify, Stripe, Google Ads, GitHub: bulk-edit products, pull the reports, change settings where there's no API.</p>
-      <img src="assets/use-settings.webp" width="900" height="604" loading="lazy" alt="Glass tiles, one with a check mark"></article>
-    <article><span class="num">04</span><h3>Test Your Web App</h3><p>Click through your own app, read the console and network, save a PDF.</p>
+    <article><span class="num">03</span><h3>Fill the Long Forms</h3><p>Portals, CRMs and applications: it fills every field from your notes, uploads the files, and you check before it submits.</p>
+      <img src="assets/use-apps.webp" width="900" height="604" loading="lazy" alt="Glass chat bubbles"></article>
+    <article><span class="num">04</span><h3>Pull Reports and PDFs</h3><p>Tables come out as CSV, pages are saved as PDFs, and the downloads go straight into your project.</p>
       <img src="assets/use-testing.webp" width="900" height="604" loading="lazy" alt="A glass browser window with a glass pointer"></article>
-    <article><span class="num">05</span><h3>Find and Research Leads</h3><p>Search, open company sites and profiles, and build a lead sheet with a reason and a source for each.</p>
+    <article><span class="num">05</span><h3>Watch Pages for Changes</h3><p>Prices, job boards, competitors, stock levels: it checks on a schedule and tells you only when something moves.</p>
       <img src="assets/use-research.webp" width="900" height="604" loading="lazy" alt="A stack of open glass books"></article>
   </div>
 </section>
@@ -392,8 +476,8 @@ cd chrome-bridge &amp;&amp; ./setup.sh</code></pre>
 <section class="ready" data-rv>
   <div class="ready-l">
     <span class="tag light"><i>Go</i>Get started</span>
-    <h2>Ready to Hand Your Agent the Browser?</h2>
-    <p>Free, local and open source. Set up in a minute, on macOS, Windows or Linux.</p>
+    <h2>Your Team Is One Command Away.</h2>
+    <p>Free, local and open source. DevOps, QA, support and social, set up in a minute on macOS, Windows or Linux.</p>
     <div class="meet">Works with <img src="agents/claude.svg" alt=""><img src="agents/gemini.svg" alt=""> and more</div>
     <div class="btns">
       <a class="cta light" href="#setup">Set Up Free<span><svg width="16" height="16"><use href="#arrow"/></svg></span></a>
@@ -401,18 +485,18 @@ cd chrome-bridge &amp;&amp; ./setup.sh</code></pre>
     </div>
   </div>
   <div class="ready-r">
-    <div class="bubble dark"><i class="red"></i><p>Make the hero images in Flow and add them to the site.</p><small>from your phone</small></div>
-    <div class="bubble white"><img src="agents/claude.svg" alt=""><p>On it. Six images coming up, then I'll add them to the site.</p></div>
-    <div class="bubble dark slim"><span class="bars"><i></i><i></i><i></i><i></i></span><p>Needs you: sign in to Google, then press Done.</p><i class="red"></i></div>
+    <div class="bubble dark"><i class="red"></i><p>Test staging on an iPhone and file anything broken.</p><small>from your phone</small></div>
+    <div class="bubble white"><img src="agents/claude.svg" alt=""><p>Done. 2 bugs: a 500 on checkout and a cut-off Pay button. Both filed with GIFs.</p></div>
+    <div class="bubble dark slim"><span class="bars"><i></i><i></i><i></i><i></i></span><p>Needs you: OK to post the fix note in #eng?</p><i class="red"></i></div>
   </div>
 </section>
 
 <footer data-rv>
   <div class="f-brand">
     <a class="brand" href="#top"><img src="logo.svg" alt="" width="34" height="34"><b>Chrome Bridge</b></a>
-    <p>Your agent, in your real Chrome.</p>
+    <p>Give your agent a browser. Get a whole team.</p>
   </div>
-  <nav><h4>Product</h4><a href="#why">Features</a><a href="#phone">On your phone</a><a href="#uses">Use cases</a><a href="#setup">Set up</a></nav>
+  <nav><h4>Product</h4><a href="#team">The team</a><a href="#away">While you're away</a><a href="#why">Features</a><a href="#phone">On your phone</a><a href="#setup">Set up</a></nav>
   <nav><h4>Docs</h4><a href="https://github.com/shayan2772/chrome-bridge/blob/main/docs/GUIDE.md">Guide</a><a href="https://github.com/shayan2772/chrome-bridge/blob/main/docs/TOOLS.md">Tools</a><a href="https://github.com/shayan2772/chrome-bridge/blob/main/docs/SAFETY.md">Safety</a><a href="https://github.com/shayan2772/chrome-bridge/blob/main/docs/HOW-IT-WORKS.md">How it works</a></nav>
   <nav><h4>Project</h4><a href="https://github.com/shayan2772/chrome-bridge">GitHub</a><a href="https://github.com/shayan2772/chrome-bridge/issues">Issues</a><a href="https://github.com/shayan2772/chrome-bridge/blob/main/docs/COMPARISON.md">vs Claude in Chrome</a><a href="https://github.com/shayan2772/chrome-bridge/blob/main/docs/TESTING.md">Tests</a></nav>
   <div class="f-star">
@@ -446,17 +530,18 @@ cd chrome-bridge &amp;&amp; ./setup.sh</code></pre>
     navigator.clipboard.writeText(CMD[os]).then(function () { label.textContent = 'Copied '; }, function () { label.textContent = 'Select and copy '; });
     setTimeout(function () { label.textContent = 'Copy Command'; }, 1600);
   };
-  // The hero's prompt card cycles through things to ask, as if typed.
-  var asks = ['post 3 times on LinkedIn this week', 'upload and schedule this YouTube video', 'find 20 leads and fill the sheet', 'answer every comment on my last post', 'make six hero images in Google Flow'];
-  var typed = document.querySelector('.typed');
-  var motion = document.documentElement.classList.contains('motion');
-  if (motion) {
-    var n = 0;
+  // The hero's role line cycles through the jobs it does.
+  var roles = ['DevOps engineer', 'QA tester', 'support desk', 'social media manager', 'researcher', 'channel manager', 'data entry clerk'];
+  var roleEl = document.querySelector('.role');
+  if (document.documentElement.classList.contains('motion')) {
+    var rn = 0;
     setInterval(function () {
-      n = (n + 1) % asks.length;
-      typed.classList.remove('in'); void typed.offsetWidth;
-      typed.textContent = asks[n]; typed.classList.add('in');
-    }, 3200);
+      var old = roleEl.querySelector('b.in'); old.className = 'out';
+      setTimeout(function () { old.remove(); }, 600);
+      rn = (rn + 1) % roles.length;
+      var nb = document.createElement('b'); nb.textContent = roles[rn]; roleEl.appendChild(nb);
+      void nb.offsetWidth; nb.className = 'in';
+    }, 2400);
   }
 </script>
 <script src="vendor/lenis.min.js"></script>
@@ -494,20 +579,16 @@ cd chrome-bridge &amp;&amp; ./setup.sh</code></pre>
       es.forEach(function (e) { if (e.isIntersecting) { shown(e.target); io.unobserve(e.target); } });
     }, { rootMargin: '0px 0px -10% 0px', threshold: 0.12 });
     document.querySelectorAll('[data-rv]').forEach(function (el) { io.observe(el); });
-    // The metric in the hero is on screen from the start.
-    setTimeout(function () { document.querySelectorAll('.metric [data-count]').forEach(count); }, 500);
   } else {
     document.querySelectorAll('[data-rv]').forEach(function (el) { el.classList.add('on'); });
   }
 
-  // Gentle parallax on the hero art and the dunes.
-  var art = document.querySelector('.hero-art img'), dunes = document.querySelector('.ready-r');
+  // Gentle parallax on the dunes.
+  var dunes = document.querySelector('.ready-r');
   if (motion) {
     var tick = false;
     var update = function () {
       tick = false;
-      var y = window.scrollY;
-      if (y < innerHeight * 1.2) art.style.transform = 'translate3d(0,' + (y * 0.12).toFixed(1) + 'px,0) scale(' + (1 + y * 0.00008).toFixed(4) + ')';
       var r = dunes.getBoundingClientRect();
       if (r.top < innerHeight && r.bottom > 0) dunes.style.backgroundPosition = 'center ' + (50 + (r.top / innerHeight - 0.5) * 24).toFixed(1) + '%';
     };
@@ -515,6 +596,55 @@ cd chrome-bridge &amp;&amp; ./setup.sh</code></pre>
     if (lenis) lenis.on('scroll', onScroll); else addEventListener('scroll', onScroll, { passive: true });
     update();
   }
+
+
+  // ---------- Mission control: four agents, each stepping through its job in its own pane, on a loop. Every step adds a
+  // line to that pane's log and a class (s1..s5) that the pane's picture reacts to. Runs only while on screen.
+  (function () {
+    var mc = document.querySelector('.mc'); if (!mc) return;
+    var panes = [].slice.call(mc.querySelectorAll('.mc-p')), total = mc.querySelector('.mc-n'), acts = 0, on = false;
+    var done = function (p) { p.querySelectorAll('.mc-log li').forEach(function (l) { l.classList.add('old'); }); };
+    function step(p, k) {
+      var steps = JSON.parse(p.dataset.steps), log = p.querySelector('.mc-log');
+      if (k === 0) { for (var c = 1; c <= 5; c++) p.classList.remove('s' + c); log.innerHTML = ''; var n0 = p.querySelector('.so2-n'); if (n0) n0.textContent = '0'; }
+      p.classList.add('s' + (k + 1), 'busy');
+      done(p); log.insertAdjacentHTML('beforeend', '<li><i></i>' + steps[k][0] + '</li>');
+      while (log.children.length > 3) log.firstChild.remove();
+      acts += 1 + (k % 3); total.textContent = acts;
+      var n = p.querySelector('.so2-n'); if (n && k === 3) { var t0 = performance.now(); (function up(t) { var q = Math.min(1, (t - t0) / 900); n.textContent = Math.round(12 * q); if (q < 1) requestAnimationFrame(up); })(t0); }
+      if (k === steps.length - 1) p.classList.remove('busy');
+    }
+    var at = panes.map(function () { return -1; });
+    function loop(i) {
+      setTimeout(function () {
+        if (on) { at[i] = at[i] + 1 > 5 ? 0 : at[i] + 1; if (at[i] < 5) step(panes[i], at[i]); }
+        loop(i);
+      }, at[i] === 4 ? 2600 : 1500 + i * 90);
+    }
+    if (motion) {
+      new IntersectionObserver(function (es) { on = es[0].isIntersecting; }, { threshold: 0.2 }).observe(mc);
+      panes.forEach(function (p, i) { setTimeout(function () { loop(i); }, i * 420); });
+    } else {
+      panes.forEach(function (p) { var st = JSON.parse(p.dataset.steps); for (var k = 0; k < st.length; k++) step(p, k); var n = p.querySelector('.so2-n'); if (n) n.textContent = '12'; });
+    }
+  })();
+
+  // ---------- While you're away: the day plays through, one check at a time, then the evening report arrives.
+  (function () {
+    var day = document.querySelector('.day'); if (!day) return;
+    var li = day.querySelectorAll('li'), note = document.querySelector('.away-note'), on = false, k = -1;
+    function tick() {
+      if (on) {
+        k++;
+        if (k < li.length) { li[k].classList.add('done'); day.style.setProperty('--p', ((k + 1) / li.length).toFixed(3)); }
+        else if (k === li.length) note.classList.add('in');
+        else if (k > li.length + 2) { k = -1; li.forEach(function (l) { l.classList.remove('done'); }); note.classList.remove('in'); day.style.setProperty('--p', 0); }
+      }
+      setTimeout(tick, 1300);
+    }
+    if (motion) { new IntersectionObserver(function (es) { on = es[0].isIntersecting; }, { threshold: 0.3 }).observe(day); tick(); }
+    else { li.forEach(function (l) { l.classList.add('done'); }); day.style.setProperty('--p', 1); note.classList.add('in'); }
+  })();
 
   // ---------- Why: the feature explorer. Each feature plays its scene on the stage; the bar under the open feature
   // runs out and the next one opens. Clicking opens that feature; it holds still while it's off screen.
@@ -559,7 +689,68 @@ cd chrome-bridge &amp;&amp; ./setup.sh</code></pre>
     var AV = 'https://randomuser.me/api/portraits/';
 
     var EX = [
-      { agent: 'Claude', logo: 'agents/claude.svg', chip: 'Claude · LinkedIn', tab: 'Feed · LinkedIn', url: 'linkedin.com/feed',
+      { agent: 'Claude', logo: 'agents/claude.svg', chip: 'Claude · On-call', tab: 'CloudWatch · Alarms', url: 'console.aws.amazon.com/cloudwatch',
+        html: '<div class="pg aws"><div class="aws-top"><b>CloudWatch</b><span>› Alarms › api-prod</span><span class="aws-reg">us-east-1</span></div>' +
+          '<div class="aws-body"><div class="aws-al"><small>Alarms</small>' +
+          '<div class="aw2 bad"><b>api-prod 5xx</b><em>In alarm</em></div><div class="aw2"><b>db-cpu</b><em>OK</em></div><div class="aw2"><b>queue-depth</b><em>OK</em></div><div class="aw2"><b>disk-usage</b><em>OK</em></div></div>' +
+          '<div class="aws-main"><div class="aws-chart"><small>api-prod · 5xx rate</small><svg viewBox="0 0 300 80" preserveAspectRatio="none"><rect class="band" x="150" y="0" width="150" height="80"/>' +
+          '<polyline class="l1" points="0,70 30,68 60,71 90,69 120,70 150,68 165,26 190,16 215,22 240,12 270,18 300,14"/><polyline class="l2" points="0,70 30,68 60,71 90,69 120,70 150,68 165,26 190,16 215,22 240,12 255,66 300,69"/></svg>' +
+          '<span class="aws-pin">Deploy v2.41 · 14:02</span></div>' +
+          '<div class="aws-logs"><small>Logs · api-prod</small><div></div></div></div></div>' +
+          '<div class="aws-fix"><small>Rollback</small><b>api-prod: v2.41 → v2.40</b><span class="go">Roll back</span></div></div>',
+        run: async function (h) {
+          await h.say('Checks the alarms'); await h.click('.aw2.bad', 60); h.q('.aws-chart').classList.add('on'); await h.wait(900);
+          await h.say('Reads the logs'); h.go('.aws-logs', 90, 30);
+          var L = ['14:02:11  deploy api-prod v2.41 started', '14:02:58  WARN  db pool 10/10 in use', '14:03:04  ERROR checkout: connection pool exhausted', '14:03:05  ERROR checkout: connection pool exhausted'];
+          var lg = h.q('.aws-logs div');
+          for (var i = 0; i < L.length; i++) { lg.insertAdjacentHTML('beforeend', '<p' + (/ERROR/.test(L[i]) ? ' class="e"' : '') + '>' + L[i] + '</p>'); await h.wait(420); }
+          await h.say('Finds the deploy that broke it'); h.q('.aws-pin').classList.add('on'); await h.click('.aws-pin'); await h.wait(700);
+          await h.say('Lines up the rollback'); h.q('.aws-fix').classList.add('in'); await h.click('.aws-fix .go');
+          await h.needs('Needs you: OK to roll back api-prod?');
+          h.q('.aws-fix').classList.remove('in'); h.q('.aws-chart').classList.add('fixed');
+          var b = h.q('.aw2.bad'); b.classList.remove('bad'); b.classList.add('ok'); b.querySelector('em').textContent = 'OK';
+          await h.say('Posts the incident note'); await h.wait(700);
+          h.toast('Rolled back to v2.40 · errors at 0.1% · note posted in #eng'); await h.wait(2600);
+        } },
+      { agent: 'Codex', logo: 'agents/codex.svg', chip: 'Codex · QA pass', tab: 'Checkout · Staging', url: 'staging.shop.example/checkout',
+        html: '<div class="pg qa"><div class="qa-bar"><span class="qa-sel qa-dev">Device <b>Desktop</b></span><span class="qa-sel qa-thr">Network <b>No throttling</b></span><span class="qa-sel">Theme <b>Light</b></span></div>' +
+          '<div class="qa-body"><div class="qa-stage"><div class="qa-app"><i class="qa-hd"></i><img src="assets/use-creative.webp" alt=""><b>Prism lamp</b><span>$48.00</span><span class="qa-pay">Pay $48.00 now</span></div></div>' +
+          '<div class="qa-dt"><div class="qa-tabs"><span class="qa-t1 on">Console</span><span class="qa-t2">Network</span></div>' +
+          '<div class="qa-con"></div><div class="qa-net"><p class="qa-h"><span>Request</span><em>Status</em></p></div></div></div></div>',
+        run: async function (h) {
+          await h.say('Opens staging on an iPhone'); await h.click('.qa-dev', 60);
+          h.q('.qa-dev b').textContent = 'iPhone 15 · 390×844'; h.q('.qa-stage').classList.add('mob'); await h.wait(900);
+          await h.say('Slows the network to 3G'); await h.click('.qa-thr', 70); h.q('.qa-thr b').textContent = 'Slow 3G'; await h.wait(500);
+          await h.say('Spots a layout bug'); h.q('.qa-pay').classList.add('bug'); h.go('.qa-pay', 30, 10); await h.wait(1300);
+          await h.say('Reads the console'); await h.click('.qa-t1');
+          var con = h.q('.qa-con'), C = [['', 'Checkout mounted'], ['w', 'Slow request: /api/cart 2.4 s'], ['e', 'TypeError: Cannot read properties of undefined (reading \'price\') · Cart.tsx:42']];
+          for (var i = 0; i < C.length; i++) { con.insertAdjacentHTML('beforeend', '<p class="' + C[i][0] + '">' + C[i][1] + '</p>'); await h.wait(380); }
+          await h.wait(500);
+          await h.say('Checks the network'); await h.click('.qa-t2'); h.q('.qa-t1').classList.remove('on'); h.q('.qa-t2').classList.add('on'); h.q('.qa-dt').classList.add('net');
+          var net = h.q('.qa-net'), N = [['GET /api/cart', '200'], ['GET /fonts/inter.woff2', '200'], ['POST /api/checkout', '500']];
+          for (var k = 0; k < N.length; k++) { net.insertAdjacentHTML('beforeend', '<p' + (N[k][1] === '500' ? ' class="bad"' : '') + '><span>' + N[k][0] + '</span><em>' + N[k][1] + '</em></p>'); await h.wait(380); }
+          await h.say('Files the bug'); h.go(net.lastChild, 60, 10); await h.wait(900);
+          h.toast('Bug #212 filed: screenshot, GIF, console and network log'); await h.wait(2600);
+        } },
+      { agent: 'Qoder', logo: 'agents/qoder.svg', chip: 'Qoder · Support', tab: '#support · Slack', url: 'app.slack.com/client/support',
+        html: '<div class="pg slack"><aside class="sk-side"><b>Acme</b><span># general</span><span class="sk-sup"># support <em>14</em></span><span># eng</span><span># sales</span></aside>' +
+          '<div class="sk-main"><div class="sk-hd"># support</div><div class="sk-msgs">' +
+          '<div class="sk-m"><img src="' + AV + 'women/44.jpg" alt=""><div><b>Priya</b><p>Checkout fails on my phone, it just spins.</p></div><em></em></div>' +
+          '<div class="sk-m"><img src="' + AV + 'men/32.jpg" alt=""><div><b>Tom</b><p>How do I export last month\'s invoices?</p></div><em></em></div>' +
+          '<div class="sk-m"><img src="' + AV + 'women/68.jpg" alt=""><div><b>Lena</b><p>Could we do a demo for my team on Friday?</p></div><em></em></div></div>' +
+          '<div class="sk-box"><span class="ctext" data-ph="Reply in thread"></span></div></div></div>',
+        run: async function (h) {
+          await h.say('Opens #support'); await h.click('.sk-sup', 50); var b = h.q('.sk-sup em'); if (b) b.remove(); h.q('.sk-sup').classList.add('on'); await h.wait(500);
+          await h.say('Sorts what needs you'); var m = h.all('.sk-m'), T = [['Bug → #eng', 'o'], ['Reply drafted', 'g'], ['Reply drafted', 'g']];
+          for (var i = 0; i < m.length; i++) { h.go(m[i], 260, 18); await h.wait(500); var e = m[i].querySelector('em'); e.textContent = T[i][0]; e.className = T[i][1]; await h.wait(200); }
+          await h.say('Drafts the replies'); await h.click('.sk-box', 60); h.q('.sk-box').classList.add('busy');
+          await h.type('.sk-box .ctext', 'Thanks Priya, a fix for checkout goes out today. I\'ll update you here.', 16);
+          await h.needs('Needs you: OK to send 3 replies?');
+          h.q('.sk-box').classList.remove('busy'); h.q('.sk-box .ctext').textContent = '';
+          h.q('.sk-m').insertAdjacentHTML('afterend', '<div class="sk-m me"><img src="' + AV + 'men/75.jpg" alt=""><div><b>You</b><p>Thanks Priya, a fix for checkout goes out today. I\'ll update you here.</p></div><em class="x">Sent</em></div>');
+          h.toast('14 messages read · 3 replies sent · 1 bug passed to #eng'); await h.wait(2600);
+        } },
+      { agent: 'Gemini', logo: 'agents/gemini.svg', chip: 'Gemini · LinkedIn', tab: 'Feed · LinkedIn', url: 'linkedin.com/feed',
         html: '<div class="pg social"><aside class="so-me"><img src="' + AV + 'men/75.jpg" alt=""><b>You</b><small>Founder · 2,418 followers</small><span>Posts this week <em>2</em></span><span>Profile views <em>311</em></span></aside>' +
           '<div class="so-feed"><div class="so-box"><img src="' + AV + 'men/75.jpg" alt=""><span class="ctext" data-ph="Start a post"></span><span class="so-post">Post</span></div>' +
           '<div class="so-card mine"><header><img src="' + AV + 'men/75.jpg" alt=""><div><b>You</b><small>now</small></div></header><p class="posted"></p>' +
@@ -582,7 +773,7 @@ cd chrome-bridge &amp;&amp; ./setup.sh</code></pre>
           }
           h.toast('1 post published · 12 comments answered'); await h.wait(2600);
         } },
-      { agent: 'Gemini', logo: 'agents/gemini.svg', chip: 'Gemini · YouTube upload', tab: 'Channel content', url: 'studio.youtube.com/channel/videos',
+      { agent: 'Cursor', logo: 'agents/cursor.svg', chip: 'Cursor · YouTube upload', tab: 'Channel content', url: 'studio.youtube.com/channel/videos',
         html: '<div class="pg studio"><aside class="yt-side"><b>Studio</b><span>Dashboard</span><span class="on">Content</span><span>Analytics</span><span>Comments</span></aside>' +
           '<div class="yt-main"><div class="yt-up"><b>episode-12.mp4</b><span class="yt-bar"><i></i></span><small class="yt-pc">Uploading 0%</small></div>' +
           '<label>Title</label><span class="fld yt-t"></span><label>Description</label><span class="fld yt-d"></span>' +
@@ -600,7 +791,7 @@ cd chrome-bridge &amp;&amp; ./setup.sh</code></pre>
           await h.say('Schedules it'); await h.click('.yt-vis', 70); h.q('.yt-vis b').textContent = 'Fri 9:00';
           await h.click('.yt-go'); h.toast('Video scheduled for Friday 9:00'); await h.wait(2600);
         } },
-      { agent: 'Codex', logo: 'agents/codex.svg', chip: 'Codex · Lead research', tab: 'Leads sheet', url: 'sheets.example.com/q1-leads',
+      { agent: 'Claude', logo: 'agents/claude.svg', chip: 'Claude · Research', tab: 'Leads sheet', url: 'sheets.example.com/q1-leads',
         html: '<div class="pg sheet"><div class="sh-bar"><b>Q1 leads</b><span>Sheet</span><em class="sh-n">0 of 20</em></div>' +
           '<table><thead><tr><th>Name</th><th>Role</th><th>Company</th><th>Why them</th><th>Source</th></tr></thead><tbody></tbody></table>' +
           '<div class="sh-src"><small></small><p></p></div></div>',
@@ -621,45 +812,31 @@ cd chrome-bridge &amp;&amp; ./setup.sh</code></pre>
           await h.say('Keeps going to 20'); h.count('.sh-n', 20, 1600, ' of 20'); await h.wait(1800);
           h.toast('20 leads, each with a reason and a source'); await h.wait(2400);
         } },
-      { agent: 'Claude', logo: 'agents/claude.svg', chip: 'Claude · Inbox zero', tab: 'Inbox (24)', url: 'mail.example.com/inbox',
-        html: '<div class="pg mail"><div class="ml-list">' +
-          '<div class="ml"><b>Stripe</b><span>Your payout of $2,140 is on its way</span><em></em></div>' +
-          '<div class="ml"><b>Hannah (customer)</b><span>Can\'t log in after the update</span><em></em></div>' +
-          '<div class="ml"><b>Weekly AI digest</b><span>10 tools you missed this week</span><em></em></div>' +
-          '<div class="ml"><b>Diego (partner)</b><span>Call next Tuesday?</span><em></em></div>' +
-          '<div class="ml"><b>Invoice #1043</b><span>Your invoice from Figma</span><em></em></div></div>' +
-          '<div class="ml-draft"><small>Reply to Hannah</small><p class="ml-txt"></p></div></div>',
-        run: async function (h) {
-          var m = h.all('.ml'), L = [['Finance', 'g'], ['Support', 'o'], ['Archived', 'x'], ['Calls', 'b'], ['Finance', 'g']];
-          await h.say('Sorts the inbox');
-          for (var i = 0; i < m.length; i++) {
-            h.go(m[i], 200, 16); await h.wait(500);
-            var e = m[i].querySelector('em'); e.textContent = L[i][0]; e.className = L[i][1]; if (L[i][1] === 'x') m[i].classList.add('dim');
-            await h.wait(250);
-          }
-          await h.say('Drafts the replies'); await h.click(m[1], 120); h.q('.ml-draft').classList.add('in');
-          await h.type('.ml-txt', 'Sorry about that, Hannah. I reset your session, so it should work now. Tell me if not.', 16);
-          await h.say('Waits for your OK'); await h.needs('Needs you: OK to send 3 replies?');
-          h.q('.ml-draft').classList.remove('in');
-          h.toast('Inbox 24 → 0 · 3 replies sent after your OK'); await h.wait(2600);
-        } },
-      { agent: 'Cursor', logo: 'agents/cursor.svg', chip: 'Cursor · Site art', tab: 'Flow', url: 'flow.example.com/project/site-art',
-        html: '<div class="pg flow"><div class="fl-top"><b>Flow</b><span>Project · Site art</span><span class="fl-dl">↓ Download batch</span></div>' +
-          '<div class="fl-grid"><figure><img src="assets/use-apps.webp" alt=""></figure><figure><img src="assets/use-creative.webp" alt=""></figure><figure><img src="assets/use-settings.webp" alt=""></figure><figure><img src="assets/use-research.webp" alt=""></figure></div>' +
-          '<div class="fl-box"><span class="ctext" data-ph="What do you want to create?"></span><span class="fl-btn">Generate</span></div></div>',
-        run: async function (h) {
-          await h.say('Writes the prompt'); await h.click('.fl-box', 40); h.q('.fl-box').classList.add('busy');
-          await h.type('.ctext', 'Glass objects on a warm grey studio backdrop, soft light', 24);
-          await h.say('Generates 4 takes'); await h.click('.fl-btn'); h.q('.fl-box').classList.remove('busy');
-          h.q('.fl-grid').classList.add('loading'); await h.wait(1700); h.q('.fl-grid').classList.replace('loading', 'done');
-          await h.wait(900);
-          await h.say('Picks the best one'); var f = h.all('.fl-grid figure');
-          for (var i = 0; i < f.length; i++) { h.go(f[i]); await h.wait(520); }
-          await h.click(f[1]); f[1].classList.add('pick');
-          await h.say('Downloads the batch'); await h.click('.fl-dl');
-          h.toast('download.zip · 4 images saved, added to the site'); await h.wait(2400);
-        } },
     ];
+
+
+    var ROLES = [
+      { title: 'Your On-Call DevOps Engineer', text: 'It reads the alarms, logs and deploys in AWS, Azure or Google Cloud, finds what broke and lines up the fix. Anything that changes production waits for your OK.',
+        checks: ['Reads alarms, logs and dashboards', 'Finds the deploy that broke it', 'Changes nothing without your OK'], apps: 'AWS · Azure · Google Cloud · Vercel · Cloudflare · Datadog' },
+      { title: 'Your QA Tester', text: 'It clicks through your app like a real user, on an iPhone, a tablet or a slow network, and reads the console and network tabs as it goes. Every bug comes back with a screenshot and a GIF.',
+        checks: ['Phone and tablet screens, dark mode, slow 3G', 'Console errors and failed requests', 'Bug reports with screenshots and GIFs'], apps: 'localhost · staging · GitHub Issues · Jira · Linear' },
+      { title: 'Your Support Desk', text: 'It reads the channels you\'re in, sorts what needs you, drafts the replies and passes bugs to the right team. You approve what gets sent.',
+        checks: ['Reads and sorts every channel', 'Drafts replies in your voice', 'Sends only after your OK'], apps: 'Slack · Intercom · Zendesk · Discord · Gmail' },
+      { title: 'Your Social Media Manager', text: 'Posts drafted in your voice and scheduled for the week, and every comment answered. Nothing goes out until you say yes.',
+        checks: ['Posts on a schedule', 'Answers every comment', 'You approve each post'], apps: 'LinkedIn · X · Instagram · Threads · Reddit' },
+      { title: 'Your Channel Manager', text: 'It uploads the video, writes the title, chapters and description, picks the thumbnail and schedules it for the best time.',
+        checks: ['Uploads and schedules', 'Writes titles, chapters and tags', 'Makes thumbnails in AI tools'], apps: 'YouTube Studio · TikTok · Instagram · Canva · Google Flow' },
+      { title: 'Your Researcher', text: 'It researches with your own logins: paid sources you subscribe to, company sites, internal dashboards. Every row it adds comes with a reason and a source.',
+        checks: ['Uses the sites you\'re signed in to', 'Reads pages, tables and PDFs', 'A source for every row'], apps: 'Google · Crunchbase · news sites · your intranet · Google Sheets' },
+    ];
+    var R = function (k) { return document.querySelector('[data-r="' + k + '"]'); };
+    var ovText = document.querySelector('.ov-text');
+    function role(i) {
+      var r = ROLES[i];
+      R('title').textContent = r.title; R('text').textContent = r.text; R('apps').textContent = r.apps;
+      R('checks').innerHTML = r.checks.map(function (c) { return '<li><svg width="16" height="16"><use href="#check"/></svg>' + c + '</li>'; }).join('');
+      ovText.classList.remove('swap'); void ovText.offsetWidth; ovText.classList.add('swap');
+    }
 
     var token = 0, cur = 0, visible = false;
     var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
@@ -701,6 +878,7 @@ cd chrome-bridge &amp;&amp; ./setup.sh</code></pre>
       sayN.textContent = ex.agent; sayI.src = ex.logo; K('aname').textContent = ex.agent; K('alogo').src = ex.logo;
       needsEl.classList.remove('in', 'ok'); toastEl.classList.remove('in');
       chips.forEach(function (c, k) { c.classList.toggle('on', k === i); c.setAttribute('aria-selected', String(k === i)); });
+      role(i);
     }
     async function start(i) {
       var my = ++token; cur = i; load(i);
@@ -716,9 +894,8 @@ cd chrome-bridge &amp;&amp; ./setup.sh</code></pre>
     new IntersectionObserver(function (es) { visible = es[0].isIntersecting; }).observe(scene);
     if (motion) start(0);
     else {
-      // Without motion: the first example, finished.
-      load(0); host.querySelector('.posted').textContent = 'We shipped our phone app this week. Three things I learned building it in public: ship small, show the ugly version, and answer every comment.';
-      host.querySelector('.so-card').classList.add('in');
+      // Without motion: the first role, as it opens.
+      load(0);
       chips.forEach(function (c, k) { c.onclick = function () { load(k); }; });
     }
   })();
