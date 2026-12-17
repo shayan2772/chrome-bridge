@@ -30,10 +30,12 @@ fs.mkdirSync(path.join(app, 'vendor'));
 fs.copyFileSync(require.resolve('@xterm/xterm/lib/xterm.js'), path.join(app, 'vendor', 'xterm.js'));
 fs.copyFileSync(require.resolve('@xterm/xterm/css/xterm.css'), path.join(app, 'vendor', 'xterm.css'));
 // It registers the root service worker, and its scope (for the Home Screen app) is the whole site.
+// No start_url: on iOS, "Add to Home Screen" then saves the address as it is, with the #h=…&k=… link, and the Home
+// Screen app (which has its own storage there) pairs from it. With start_url: './' it opened bare and could never pair.
 const html = path.join(app, 'index.html');
 fs.writeFileSync(html, fs.readFileSync(html, 'utf8').replace('<html lang="en">', '<html lang="en" data-sw="../sw.js">'));
 const manifest = JSON.parse(fs.readFileSync(path.join(app, 'manifest.webmanifest'), 'utf8'));
-fs.writeFileSync(path.join(app, 'manifest.webmanifest'), JSON.stringify({ ...manifest, start_url: './', scope: '../' }, null, 2) + '\n');
+fs.writeFileSync(path.join(app, 'manifest.webmanifest'), JSON.stringify({ ...manifest, scope: '../' }, null, 2) + '\n');
 
 // The service worker and the icons its notifications use (relative to it).
 fs.copyFileSync(path.join(web, 'sw.js'), path.join(out, 'sw.js'));
