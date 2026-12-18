@@ -21,7 +21,8 @@ the feature-by-feature list in [replica/features.csv](../replica/features.csv).
 | Screenshots and zoom | Yes | Yes, plus an automatic screenshot after every action |
 | Page tree with refs, page text, form filling | Yes | Yes |
 | `find` elements by description | Yes, a second model picks them | Instant keyword matching; when it misses, it sends a screenshot and the agent doing the task picks the element itself (no second model, no API key) |
-| JavaScript, console and network logs | Yes | Yes |
+| JavaScript, console and network logs | Yes | Yes, with each request's headers, sent body and reply |
+| One-call page check on three screen sizes | No | Yes: `qa_check`, or **Check** in the popup |
 | File and image uploads | Yes | Yes: 10 MB by default; the limit, allowed folders and file rules are settings |
 | GIF recording | Yes, with text labels and watermark | Yes, with click circles and a progress bar; no labels |
 | Content inside iframes | Yes | Yes, same- and cross-origin, plus shadow DOM |

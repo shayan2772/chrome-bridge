@@ -29,7 +29,7 @@ function iconFor(a) {
     if (a.action === 'scroll' || a.action === 'scroll_to') return ICONS.scroll;
     return ICONS.cursor;
   }
-  if (/^(read_page|find|get_page_text|read_console_messages|read_network_requests)$/.test(a.tool)) return ICONS.eye;
+  if (/^(read_page|find|get_page_text|read_console_messages|read_network_requests|qa_check)$/.test(a.tool)) return ICONS.eye;
   if (a.tool === 'javascript_tool') return ICONS.code;
   if (a.tool.startsWith('tabs_') || a.tool === 'resize_window') return ICONS.tabs;
   if (a.tool === 'form_input') return ICONS.form;
@@ -41,7 +41,7 @@ function iconFor(a) {
 
 const PRETTY = {
   navigate: 'Opened a page', read_page: 'Read the page', find: 'Looked for an element', get_page_text: 'Read the text',
-  javascript_tool: 'Ran JavaScript', read_console_messages: 'Checked the console', read_network_requests: 'Checked network requests',
+  javascript_tool: 'Ran JavaScript', read_console_messages: 'Checked the console', read_network_requests: 'Checked network requests', qa_check: 'Checked the page on every screen size',
   tabs_context: 'Listed its tabs', tabs_create: 'Opened a tab', tabs_close: 'Closed a tab', form_input: 'Filled a field',
   resize_window: 'Resized the window', set_files: 'Attached a file', drop_files: 'Dropped a file',
 };
@@ -258,6 +258,21 @@ $('rswitch').onclick = async () => {
 let pollTimer = 0;
 async function poll() { clearTimeout(pollTimer); await refreshRemote(); pollTimer = setTimeout(poll, remote ? 2000 : 6000); }
 poll();
+
+// ---------- QA check of the page in front: background.js runs it, qa.html shows it.
+chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
+  const ok = /^https?:/i.test(tab?.url || '');
+  $('qaBtn').disabled = !ok;
+  if (!ok) $('qaSub').textContent = 'Open a web page to check it';
+  $('qaBtn').onclick = async () => {
+    const r = await chrome.runtime.sendMessage({ type: 'qa-run', tabId: tab.id });
+    if (!r?.ok) { $('qaSub').textContent = r?.error || 'Could not start the check.'; return; }
+    const page = chrome.runtime.getURL('qa.html');
+    const [open] = await chrome.tabs.query({ url: page });
+    if (open) { await chrome.tabs.update(open.id, { active: true }); await chrome.windows.update(open.windowId, { focused: true }); } else await chrome.tabs.create({ url: page });
+    window.close();
+  };
+});
 
 // ---------- update banner. The check and the update run in the hub (server/src/update.js) through the background worker.
 let updBusy = false, updError = '';

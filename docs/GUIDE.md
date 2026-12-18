@@ -100,6 +100,15 @@ npm run hooks -- uninstall --agent cursor
 
 <br clear="right">
 
+## Check a page on every screen size
+
+- **From the popup**: open the page and press **Check** next to *Check this page*. No agent needed. A report opens with
+  a picture at desktop, tablet and phone size, and a list of problems: console errors, failed requests, sideways
+  scroll, cut-off text, covered buttons, broken images. **Copy for your agent** copies it as text, ready to paste.
+- **From an agent**: ask it to *"QA this page"*; it calls `qa_check` and gets the same report.
+- It loads the page in a background tab and closes it again. It only opens and scrolls: it doesn't click, type or
+  submit, so forms and menus still need a test.
+
 ## Several Chromes (profiles or browsers)
 
 - You can run the extension in as many Chromes as you like, for example a work profile and a personal profile.
@@ -135,7 +144,9 @@ npm run hooks -- uninstall --agent cursor
 - **Connection**: pause everything, port.
 - **Uploads**: only allow uploads from certain folders; switch each file rule on or off (hidden files and
   folders, key and certificate files, `~/Library`, hard-linked files).
-- **Screenshots & speed**: the size of automatic screenshots, and how long to wait for a page to settle.
+- **Screenshots & speed**: the size of automatic screenshots, and how long to wait for a page to settle. Also **list what
+  each action changed** (off by default): after a click or key the agent also gets a short list of what appeared,
+  changed or went away. It comes on top of the screenshot, never instead of it.
 - **Alerts**: desktop notifications (when the agent needs you in the browser, finishes its turn, or asks for
   permission), a chime that plays when the agent needs you (repeated every 45 s while you are away from the tab),
   the longest wait the agent may ask for, and whether the chip blinks, the title flashes and the icon shows a **!**.

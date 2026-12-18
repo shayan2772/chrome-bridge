@@ -79,8 +79,32 @@ const EXTRA = (port) => `<!doctype html><html><head><title>Extra</title></head><
 <script>customElements.define('x-shadow', class extends HTMLElement { constructor() { super(); const r = this.attachShadow({ mode: 'closed' });
 r.innerHTML = '<button>Shadow action</button>'; r.querySelector('button').onclick = () => { document.body.dataset.shadow = (+document.body.dataset.shadow || 0) + 1; }; } });</script>
 </body></html>`;
+// For qa_check: a page with one of each fault, and one that uses the patterns the check must not complain about.
+const BROKEN = `<!doctype html><html><head><title>Broken</title><meta name="viewport" content="width=device-width"><link rel="icon" href="data:,"></head><body style="margin:0;font:16px sans-serif">
+<h1>Broken page</h1><div id="wide" style="width:700px;background:#eee">Wide banner</div>
+<img src="/nothing.png" width="80" height="40"><div id="cut" style="width:120px;height:20px;overflow:hidden;white-space:nowrap">This sentence does not fit in its box</div>
+<div style="position:relative;height:50px"><button id="under" style="width:120px;height:40px">Buy now</button><div id="lid" style="position:absolute;inset:0;background:#fff8"></div></div>
+<button id="tiny" style="width:14px;height:14px;padding:0" aria-label="Close"></button><p id="who"></p>
+<script>document.getElementById('who').textContent=sessionStorage.getItem('login')||'signed out';console.error('cart total is NaN for '+document.getElementById('who').textContent);fetch('/api/login',{method:'POST',body:'{}'});setTimeout(()=>{throw new Error('boom in widget')},50)</script></body></html>`;
+const CLEAN = `<!doctype html><html><head><title>Clean</title><meta name="viewport" content="width=device-width"><link rel="icon" href="data:,"></head><body style="margin:0;font:16px sans-serif">
+<h1>Clean page</h1><div style="overflow-x:auto;display:flex"><div style="flex:none;width:600px">Slide one</div><div style="flex:none;width:600px">Slide two</div></div>
+<div style="width:120px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">This sentence ends in an ellipsis on purpose</div>
+<p>Read the <a href="/clean">terms</a> before you go on to the next step of this form.</p><button style="width:120px;height:44px">Buy now</button>
+<div style="width:150px;height:20px;overflow:hidden;position:relative;white-space:nowrap;text-overflow:ellipsis">A long commit title <a href="/clean">#41889</a></div><div style="height:40px;position:relative">Two days ago</div>
+<p style="max-height:40px;overflow:hidden">A summary that was shortened on purpose. It goes on for a few more lines, so the part that does not fit fades out at the end of the card and a link leads to the rest of it. Nothing here is broken.</p>
+<div aria-hidden="true" style="width:20px;height:16px;overflow:hidden;white-space:nowrap">Decoration</div><ul><li><a href="/clean">A plain text link</a></li></ul>
+<span style="position:absolute;width:1px;height:1px;overflow:hidden">Skip to the content of this page</span>
+<div style="position:fixed;bottom:0;left:0;right:0;height:60px;background:#222;color:#fff">We use cookies <button style="height:40px">OK</button></div></body></html>`;
 const web = http.createServer((req, res) => {
-  if (req.url.startsWith('/api/')) { res.writeHead(200, { 'content-type': 'application/json' }); return res.end('{"ok":true}'); }
+  if (req.url.startsWith('/api/') && req.url !== '/api/login') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end('{"ok":true}'); }
+  if (req.url === '/api/login') {
+    let body = '';
+    req.on('data', (d) => { body += d; });
+    return req.on('end', () => { res.writeHead(422, { 'content-type': 'application/json', 'set-cookie': 'sid=SERVERCOOKIE' }); res.end(JSON.stringify({ code: 'PLAN_EXPIRED', message: 'Your plan ended', token: 'SERVERTOKEN' })); });
+  }
+  if (req.url === '/hop') { res.writeHead(302, { location: '/api/data?after=hop' }); return res.end(); }
+  if (req.url === '/broken' || req.url === '/clean') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(req.url === '/clean' ? CLEAN : BROKEN); }
+  if (req.url.startsWith('/nothing')) { res.writeHead(404); return res.end('nope'); }
   if (req.url === '/extra') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end(EXTRA(web.address().port)); }
   if (req.url.startsWith('/frame')) {
     const n = new URL(req.url, 'http://x').searchParams.get('n');
@@ -153,7 +177,7 @@ await check('extension connects to the hub', async () => assert(connected, 'brow
 
 await check('tools are listed', async () => {
   const { tools } = await A.listTools();
-  assert(tools.length === 25, `expected 25 tools, got ${tools.length}`);
+  assert(tools.length === 26, `expected 26 tools, got ${tools.length}`);
 });
 
 await check('tabs_context createIfEmpty opens a group', async () => {
@@ -336,6 +360,27 @@ await check('network requests are captured and secrets redacted', async () => {
   assert(t.includes('200') && t.includes('token=REDACTED') && !t.includes('SECRET123'), t);
 });
 
+await check('one request in full: sent, came back, secrets hidden, error text kept', async () => {
+  await js(`await fetch('/api/login?x=1'.split('?')[0], { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer PAGESECRET' }, body: JSON.stringify({ email: 'ada@example.com', password: 'PAGEPASSWORD' }) }).then((r) => r.status)`);
+  const list = text(await call(A, 'read_network_requests', { tabId, failedOnly: true }));
+  const n = /^(\d+)\. POST 422 .*\/api\/login/m.exec(list)?.[1];
+  assert(n && !/\/api\/data/.test(list), list);
+  const d = text(await call(A, 'read_network_requests', { tabId, id: n }));
+  for (const want of ['ada@example.com', 'PLAN_EXPIRED', 'Your plan ended', 'Bearer REDACTED', 'content-type']) assert(d.includes(want), `${want} missing in:\n${d}`);
+  for (const secret of ['PAGESECRET', 'PAGEPASSWORD', 'SERVERTOKEN', 'SERVERCOOKIE']) assert(!d.includes(secret), `${secret} leaked in:\n${d}`);
+  const bad = await call(A, 'read_network_requests', { tabId, id: 99999 });
+  assert(bad.isError && text(bad).includes('No request 99999'), text(bad));
+});
+
+await check('a redirect keeps its own line, and a successful body can be read', async () => {
+  await js(`await fetch('/hop').then((r) => r.text())`);
+  const list = text(await call(A, 'read_network_requests', { tabId, urlPattern: 'hop' }));
+  assert(/GET 302 .*\/hop/.test(list), list);
+  const n = /^(\d+)\. GET 200 .*after=hop/m.exec(list)?.[1];
+  assert(n, list);
+  assert(text(await call(A, 'read_network_requests', { tabId, id: n })).includes('"ok": true'), 'body missing');
+});
+
 await check('JS alert is auto-dismissed and the page keeps working', async () => {
   await call(A, 'computer', { tabId, action: 'left_click', ref: refOf(tree, /button "Alert"/) });
   assert((await js('document.title')) === 'after alert', 'dialog blocked the page');
@@ -496,6 +541,65 @@ await check('save_pdf writes a real PDF under pdfs/', async () => {
   const file = /: ((?:\/|[A-Z]:\\).+\.pdf)$/m.exec(r)?.[1];
   assert(file && fs.readFileSync(file).subarray(0, 4).toString() === '%PDF', r);
   fs.rmSync(file);
+});
+
+await check('qa_check finds each fault, says where, and leaves the tab alone', async () => {
+  await call(A, 'navigate', { tabId: xTab, url: `${SITE}broken` });
+  await xjs(`sessionStorage.setItem('login', 'signed in as Ada'); document.title = 'untouched'`);
+  const before = JSON.parse(text(await call(A, 'tabs_context'))).tabs.length;
+  const res = await call(A, 'qa_check', { tabId: xTab });
+  const r = text(res);
+  assert(!res.isError, r);
+  for (const re of [/\[phone\] Scrolls sideways: the page is 700 px wide on a 390 px screen.*#wide/, /\[every size\] 1 broken image: .*nothing\.png/, /Text cut off: .*#cut/, /covers it: .*#under.* under .*#lid/,
+    /Console error: cart total is NaN for signed in as Ada/, /JavaScript crash: .*boom in widget/, /Request failed: POST 422 .*PLAN_EXPIRED/, /tap target.*smaller than 24 px: .*#tiny/]) assert(re.test(r), `${re} missing in:\n${r}`);
+  assert(!/\[(every size|desktop)[^\]]*\] Scrolls sideways/.test(r), `false overflow on desktop:\n${r}`);
+  assert(!r.includes('SERVERTOKEN'), 'a token leaked into the report');
+  assert(res.content.filter((c) => c.type === 'image').length === 3, 'expected three pictures');
+  assert((await xjs('document.title')) === 'untouched', 'the tab was reloaded');
+  assert(JSON.parse(text(await call(A, 'tabs_context'))).tabs.length === before, 'its own tab was left open');
+});
+
+await check('qa_check stays quiet on a sound page (carousel, ellipsis, cookie bar, inline link)', async () => {
+  const r = text(await call(A, 'qa_check', { tabId: xTab, url: `${SITE}clean`, sizes: ['phone', 'desktop'] }));
+  assert(/no problems, no smaller notes\. Checked at desktop 1440 px, phone 390 px/.test(r), r);
+});
+
+await check('qa_check says so when the page is down', async () => {
+  const r = text(await call(A, 'qa_check', { tabId: xTab, url: 'http://127.0.0.1:9/', sizes: ['phone'] }));
+  assert(/The page did not open: net::ERR/.test(r), r);
+});
+
+await check('popup: Check this page opens a report with three pictures', async () => {
+  const id = await sw.evaluate(async (url) => { const t = await chrome.tabs.create({ url, active: false }); return t.id; }, `${SITE}broken`);
+  const pg = await ctx.newPage();
+  await pg.goto(sw.url().replace('background.js', 'qa.html'));
+  const r = await pg.evaluate((tabId) => new Promise((res) => setTimeout(() => chrome.runtime.sendMessage({ type: 'qa-run', tabId }).then(res), 500)), id);
+  assert(r.ok, JSON.stringify(r));
+  assert(await soon(async () => /problems found/.test(await pg.textContent('#head')), 60000), await pg.textContent('#head'));
+  assert((await pg.$$('#shots img')).length === 3 && /cart total is NaN/.test(await pg.textContent('#problems')), await pg.textContent('main'));
+  await pg.screenshot({ path: path.join(OUT, 'qa-report.png'), fullPage: true });
+  await pg.close();
+  await sw.evaluate((t) => chrome.tabs.remove(t), id);
+});
+
+await check('"list what each action changed" is off by default, and only adds to the result', async () => {
+  await call(A, 'navigate', { tabId: xTab, url: `${SITE}extra` });
+  let tree = text(await call(A, 'read_page', { tabId: xTab, filter: 'interactive' }));
+  let r = await call(A, 'computer', { tabId: xTab, action: 'left_click', ref: refAny(tree, /button "Rerender me"/) });
+  assert(!text(r).includes('WHAT CHANGED'), text(r));
+  await sw.evaluate(() => chrome.storage.local.set({ reportChanges: true }));
+  await new Promise((res) => setTimeout(res, 300));
+  await xjs(`document.getElementById('rr').innerHTML = '<button aria-expanded="false" onclick="this.setAttribute(\\'aria-expanded\\',true);this.parentElement.insertAdjacentHTML(\\'beforeend\\',\\'<a href=/new>Brand new link</a>\\');document.getElementById(\\'spin\\').remove()">Open menu</button>'`);
+  tree = text(await call(A, 'read_page', { tabId: xTab, filter: 'interactive' }));
+  r = await call(A, 'computer', { tabId: xTab, action: 'left_click', ref: refAny(tree, /button "Open menu"/) });
+  const t = text(r);
+  assert(/\+ link "Brand new link".*\[ref_\d+\]/.test(t) && /~ \[ref_\d+\].*expanded=false -> .*expanded=true/.test(t) && /- text "Loading/.test(t), t);
+  assert(!/Banana|Tokyo/.test(t), `unchanged items listed:\n${t}`);
+  assert(/iframes on this page not included/.test(t) && r.content.some((c) => c.type === 'image'), 'the note or the screenshot is missing');
+  const ref = /\+ link "Brand new link".*\[(ref_\d+)\]/.exec(t)[1];
+  assert(/a new page loaded/.test(text(await call(A, 'computer', { tabId: xTab, action: 'left_click', ref }))), 'a page load was not reported');
+  await sw.evaluate(() => chrome.storage.local.set({ reportChanges: false }));
+  await call(A, 'navigate', { tabId: xTab, url: `${SITE}extra` });
 });
 
 await check('emulate: phone screen, dark mode, then reset', async () => {
@@ -914,6 +1018,8 @@ await check('second session works through the hub with its own group', async () 
   assert(tb !== tabId, 'sessions share a tab');
   const rr = await call(B, 'read_page', { tabId });
   assert(rr.isError, 'session B could read session A\'s tab');
+  const qa = await call(B, 'qa_check', { tabId });
+  assert(qa.isError && /not in this session/.test(text(qa)), `session B could check session A's tab: ${text(qa)}`);
 });
 
 await check('a second group on the same site is numbered, and a task name replaces it', async () => {

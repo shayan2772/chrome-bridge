@@ -19,6 +19,9 @@ the same for every agent:
   to copy a refused file elsewhere to get around a rule.
 - **Passwords**: `read_page` never shows password values. `javascript_tool` can still read the page, so keep
   your agent's approval prompt on for that tool on sensitive sites.
+- **Network details**: passwords, tokens, cookies, keys and card numbers are replaced with `REDACTED` in headers, URLs
+  and bodies before the agent sees them. They are recognised by field name and by shape, so a secret in a field with
+  an ordinary name can still show.
 - **Connection**:
   - the hub listens on `127.0.0.1` only;
   - it accepts the extension only from its fixed ID (`dmehgchfmkfakmcdiadkakfifmmjojjc`, set by the `key` in

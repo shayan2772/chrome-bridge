@@ -43,6 +43,8 @@ export const FIELDS = [
     help: 'The agent decides its next step from these. "Never" saves tokens but the agent works blind unless it asks for one.' },
   { key: 'autoScreenshotScale', section: 'speed', type: 'number', default: 50, min: 20, max: 100, step: 10, unit: '%', label: 'Size of automatic screenshots',
     help: '50% costs about 400 image tokens per action on a 1280-wide window.' },
+  { key: 'reportChanges', section: 'speed', type: 'bool', default: false, label: 'Also list what each action changed',
+    help: 'Adds a short list (new, changed and removed items) after each click, key or form field. The screenshot still comes too, so the agent loses nothing. It often saves reading the whole page again.' },
   { key: 'settleQuietMs', section: 'speed', type: 'number', default: 100, min: 0, max: 2000, step: 50, unit: 'ms', label: 'Quiet time before the next step',
     help: 'After an action, wait until the network has been quiet this long.' },
   { key: 'settleMaxMs', section: 'speed', type: 'number', default: 1500, min: 200, max: 10000, step: 100, unit: 'ms', label: 'Longest wait after an action',

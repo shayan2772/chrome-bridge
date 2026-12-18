@@ -4,6 +4,8 @@
 // session's own tab group, and sends the results back.
 
 import { DEFAULTS, SERVER_KEYS } from './settings.js';
+import { redactUrl as redact, redactHeaders, redactBody } from './redact.js';
+import { SIZES, reportText } from './qa-report.js';
 const BLOCKED_SCHEMES = /^(chrome|chrome-extension|chrome-untrusted|devtools|edge|brave|javascript|view-source):/i;
 const MAX_SIDE = 1568;
 
@@ -204,6 +206,7 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
   // The popup's Remote access switch while the remote service isn't running: the hub starts it (no command needed).
   if (m?.type === 'update-check' && ownPage) { checkForUpdate().then(reply); return true; }
   if (m?.type === 'update-run' && ownPage) { installUpdate().then(reply); return true; }
+  if (m?.type === 'qa-run' && ownPage) { qaFromPopup(m).then(reply, (e) => reply({ ok: false, error: e.message })); return true; }
   if (m?.type === 'remote-start' && ownPage) {
     const ok = ws?.readyState === WebSocket.OPEN;
     if (ok) ws.send(JSON.stringify({ type: 'remote-start' }));
@@ -663,7 +666,7 @@ const buffers = new Map(); // tabId -> { console: [], network: Map, host, mainFr
 
 function buf(tabId) {
   if (!buffers.has(tabId)) {
-    buffers.set(tabId, { console: [], network: new Map(), host: '', mainFrameId: null, inflight: new Map(), lastNet: 0, loading: false, domReadyAt: 0 });
+    buffers.set(tabId, { console: [], network: new Map(), host: '', mainFrameId: null, inflight: new Map(), lastNet: 0, loading: false, domReadyAt: 0, netSeq: 0 });
   }
   return buffers.get(tabId);
 }
@@ -700,16 +703,6 @@ function fmtArg(a) {
   return a.description || a.type;
 }
 
-const SECRET_PARAM = /(token|key|auth|secret|pass|sig|session|code|jwt|credential|bearer)/i;
-function redact(url) {
-  try {
-    const u = new URL(url);
-    if (u.username || u.password) { u.username = 'REDACTED'; u.password = ''; }
-    for (const k of [...u.searchParams.keys()]) if (SECRET_PARAM.test(k)) u.searchParams.set(k, 'REDACTED');
-    return u.toString();
-  } catch { return url; }
-}
-
 const LONG_LIVED = new Set(['WebSocket', 'EventSource']);
 
 // Wait until the page has reacted to an action: no requests the action started are still open, the network has
@@ -729,6 +722,38 @@ async function settle(tabId, t0, { min = 40, quiet = 100, max = 1500, navMax = 5
     if (!open && now - Math.max(b.lastNet, t0) >= quiet) return;
     await sleep(25);
   }
+}
+
+// What the network tools keep per request. Headers and bodies are only redacted when they are shown.
+const BODY_KEEP = 50000; // characters of one body held in memory
+const BODY_MAX = 200000; // most characters of one body shown
+function noteResponse(r, res) {
+  r.status = res.status;
+  r.statusText = res.statusText || '';
+  r.mime = res.mimeType || '';
+  r.resHeaders = res.headers;
+  r.fromCache = !!(res.fromDiskCache || res.fromPrefetchCache);
+  r.fromWorker = !!res.fromServiceWorker;
+  r.ip = res.remoteIPAddress || '';
+}
+async function responseBody(tabId, requestId, keep = BODY_MAX) {
+  const r = await withTimeout(cdp(tabId, 'Network.getResponseBody', { requestId }), 8000, 'response body');
+  return { text: r.base64Encoded ? '' : r.body.slice(0, keep), binary: r.base64Encoded, length: r.base64Encoded ? Math.floor(r.body.length * 0.75) : r.body.length };
+}
+// A request's body, wherever it still is. Code that stops at "if (!res.ok) throw" never reads the reply, so Chrome
+// never calls that request finished; the part that arrived is then only in the streaming buffer.
+async function bodyOf(tabId, r) {
+  const kept = await r.errorBody;
+  if (kept) return kept;
+  const whole = await responseBody(tabId, r.rid).catch(() => null);
+  if (whole && (whole.length || r.done)) return whole;
+  if (r.done || !r.status) return whole;
+  const part = await withTimeout(cdp(tabId, 'Network.streamResourceContent', { requestId: r.rid }), 3000, 'response body').catch(() => null);
+  if (!part?.bufferedData) return null;
+  const bytes = Uint8Array.from(atob(part.bufferedData), (c) => c.charCodeAt(0));
+  const binary = !/text|json|xml|javascript|urlencoded/i.test(r.mime);
+  r.errorBody = { text: binary ? '' : new TextDecoder().decode(bytes).slice(0, BODY_KEEP), binary, length: bytes.length, partial: true };
+  return r.errorBody;
 }
 
 chrome.debugger.onEvent.addListener((src, method, p) => {
@@ -754,23 +779,49 @@ chrome.debugger.onEvent.addListener((src, method, p) => {
         if (b.host && host !== b.host) { b.network.clear(); b.console = []; }
         b.host = host;
       }
-      b.network.set(p.requestId, { url: redact(p.request.url), method: p.request.method, type: p.type || '', ts: now });
+      // A redirect reuses the request's id, so the hop that just ended gets a key of its own and stays in the list.
+      const hop = p.redirectResponse && b.network.get(p.requestId);
+      if (hop) {
+        noteResponse(hop, p.redirectResponse);
+        hop.ms = now - hop.ts;
+        hop.done = true;
+        b.network.delete(p.requestId);
+        b.network.set(`${p.requestId}#${hop.n}`, hop);
+      }
+      b.network.set(p.requestId, {
+        n: ++b.netSeq, rid: p.requestId, url: redact(p.request.url), method: p.request.method, type: p.type || '', ts: now, main: p.type === 'Document' && p.frameId === b.mainFrameId,
+        reqHeaders: p.request.headers, postData: p.request.postData?.slice(0, BODY_KEEP), hasPostData: !!p.request.hasPostData, postCut: (p.request.postData?.length || 0) > BODY_KEEP,
+      });
       if (b.network.size > 1000) b.network.delete(b.network.keys().next().value);
       if (!LONG_LIVED.has(p.type)) { b.inflight.set(p.requestId, now); b.lastNet = now; }
       if (b.inflight.size > 500) b.inflight.delete(b.inflight.keys().next().value);
       break;
     }
-    case 'Network.loadingFinished':
+    case 'Network.loadingFinished': {
+      const r = b.network.get(p.requestId);
+      if (r) {
+        r.ms = now - r.ts;
+        r.size = p.encodedDataLength;
+        r.done = true;
+        // Chrome drops bodies when the page moves on, so keep the reason a request failed while it is still there.
+        if (r.status >= 400 && !/^(Image|Font|Media|Stylesheet)$/.test(r.type)) r.errorBody = responseBody(tabId, p.requestId, BODY_KEEP).catch(() => null);
+      }
       if (b.inflight.delete(p.requestId)) b.lastNet = now;
       break;
+    }
     case 'Network.responseReceived': {
       const r = b.network.get(p.requestId);
-      if (r) { r.status = p.response.status; r.mime = p.response.mimeType; r.type = p.type || r.type; }
+      if (r) { noteResponse(r, p.response); r.type = p.type || r.type; }
       break;
     }
     case 'Network.loadingFailed': {
       const r = b.network.get(p.requestId);
-      if (r) r.failed = p.canceled ? 'canceled' : p.errorText;
+      if (r) {
+        r.failed = p.canceled ? 'canceled' : p.errorText;
+        r.why = p.corsErrorStatus?.corsError ? `CORS: ${p.corsErrorStatus.corsError}` : p.blockedReason ? `blocked: ${p.blockedReason}` : '';
+        r.ms = now - r.ts;
+        r.done = true;
+      }
       if (b.inflight.delete(p.requestId)) b.lastNet = now;
       break;
     }
@@ -902,6 +953,13 @@ const NETWORKS = {
   'fast-3g': { offline: false, latency: 150, downloadThroughput: 200000, uploadThroughput: 90000 },
   none: { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 },
 };
+// Make the tab a given screen ({ width, height, dpr, mobile, ua }), or the normal one again (null).
+async function setScreen(tabId, d) {
+  if (d) await cdp(tabId, 'Emulation.setDeviceMetricsOverride', { width: d.width, height: d.height, deviceScaleFactor: d.dpr, mobile: d.mobile });
+  else await cdp(tabId, 'Emulation.clearDeviceMetricsOverride');
+  await cdp(tabId, 'Emulation.setTouchEmulationEnabled', { enabled: !!d?.mobile });
+  await cdp(tabId, 'Network.setUserAgentOverride', { userAgent: d?.ua || navigator.userAgent });
+}
 const emulated = new Map(); // tabId -> { device, color_scheme, location, network }
 
 // Visible "Claude is working" overlay (glow, moving cursor, action label). Never fails a tool call.
@@ -1148,6 +1206,176 @@ async function pressCombo(tabId, combo) {
   const base = { key: d.key, code: d.code, windowsVirtualKeyCode: d.vk, nativeVirtualKeyCode: d.vk, modifiers: mods };
   await cdp(tabId, 'Input.dispatchKeyEvent', { ...base, type: text ? 'keyDown' : 'rawKeyDown', text, unmodifiedText: text, commands });
   await cdp(tabId, 'Input.dispatchKeyEvent', { ...base, type: 'keyUp' });
+}
+
+// ---------------------------------------------------------------- network requests, as the agent reads them
+
+const isFailed = (r) => r.status >= 400 || (!!r.failed && r.failed !== 'canceled');
+const kb = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : n >= 1000 ? `${Math.round(n / 1000)} KB` : `${n} B`);
+function requestLine(r) {
+  const state = r.failed ? `FAILED(${r.failed}${r.why ? `, ${r.why}` : ''})` : r.status ?? 'pending';
+  const extra = [r.ms != null && `${r.ms} ms`, r.size > 0 && kb(r.size)].filter(Boolean).join(', ');
+  return `${r.n}. ${r.method} ${state} ${r.type} ${r.url}${extra ? `  (${extra})` : ''}`;
+}
+
+async function requestDetails(tabId, b, id, maxBody = 10000) {
+  const n = Number(String(id).replace(/\D/g, ''));
+  const r = [...b.network.values()].find((x) => x.n === n);
+  if (!r) throw new Error(`No request ${id} in this tab. The list is cleared when the page moves to another domain; call read_network_requests without id for the current one.`);
+  const max = Math.min(BODY_MAX, Math.max(200, maxBody));
+  const heads = (h) => Object.entries(redactHeaders(h)).map(([k, v]) => `  ${k}: ${v}`).join('\n') || '  (none)';
+  const show = (text, mime, length) => {
+    const t = redactBody(text, mime);
+    if (t.length <= max) return t + (length > text.length ? `\n[only the first ${kb(text.length)} of ${kb(length)} was kept]` : '');
+    return `${t.slice(0, max)}\n[cut at ${max} characters of ${t.length}; pass max_body for more]`;
+  };
+  const header = (h, name) => Object.entries(h || {}).find(([k]) => k.toLowerCase() === name)?.[1] || '';
+  const out = [requestLine(r)];
+  const how = [r.statusText, r.fromCache && 'from the browser cache', r.fromWorker && 'answered by the site\'s service worker', r.ip && `server ${r.ip}`].filter(Boolean);
+  if (how.length) out.push(how.join(', '));
+  out.push('', 'REQUEST HEADERS', heads(r.reqHeaders));
+  let sent = r.postData;
+  let cut = r.postCut;
+  if (sent == null && r.hasPostData) {
+    sent = await cdp(tabId, 'Network.getRequestPostData', { requestId: r.rid }).then((x) => x.postData, () => null);
+    cut = sent?.length > BODY_MAX;
+    sent = sent?.slice(0, BODY_MAX);
+  }
+  if (sent != null) out.push('', 'SENT', show(sent, header(r.reqHeaders, 'content-type')) + (cut ? '\n[only the first part was kept]' : ''));
+  else if (r.hasPostData) out.push('', 'SENT', '(a body was sent, but Chrome no longer has it, or it is a file)');
+  if (r.resHeaders) out.push('', 'RESPONSE HEADERS', heads(r.resHeaders));
+  out.push('', 'CAME BACK');
+  if (r.failed) out.push(`(nothing: ${r.failed}${r.why ? `, ${r.why}` : ''})`);
+  else if (r.status >= 300 && r.status < 400) out.push('(a redirect, no body)');
+  else {
+    const body = r.status ? await bodyOf(tabId, r) : null;
+    if (!body && !r.done) out.push(r.status ? '(nothing has arrived yet, or the page never read it; ask again in a moment)' : '(still waiting for the server)');
+    else if (!body) out.push('(Chrome no longer has this body. It is dropped when the page moves on: repeat the action, then read it before navigating)');
+    else if (body.binary) out.push(`(binary, ${r.mime || 'unknown type'}, ${kb(body.length)})`);
+    else out.push(body.text ? show(body.text, r.mime, body.partial ? 0 : body.length) : '(empty)');
+    if (body?.partial) out.push('[what had arrived so far: the page has not read this reply to the end]');
+  }
+  return out.join('\n');
+}
+
+// ---------------------------------------------------------------- QA check: one page at three screen sizes
+
+const QA_SCREENS = { desktop: { ...SIZES.desktop, dpr: 1, mobile: false }, tablet: DEVICES.ipad, phone: DEVICES.iphone };
+
+const siteOf = (url) => hostOf(url).split('.').slice(-2).join('.');
+
+// Runs in a tab of its own, closed at the end, so the page being checked keeps its place, its form and its history.
+// `from` is the tab it was asked for: its sessionStorage comes along, because some sites keep the login there.
+async function runQa({ from, url, sizes, groupId, onStep = () => {} }, s) {
+  checkUrl(url, s);
+  if (!/^https?:/i.test(url)) throw new Error('The QA check needs a web page (http or https).');
+  const keys = Object.keys(SIZES).filter((k) => !sizes?.length || sizes.includes(k));
+  if (!keys.length) throw new Error('sizes can be desktop, tablet and phone.');
+  const seed = !from ? null : await chrome.scripting.executeScript({
+    target: { tabId: from.id }, func: () => ({ origin: location.origin, data: JSON.stringify(sessionStorage) }),
+  }).then(([r]) => (r?.result?.data.length > 2 && r.result.data.length < 2e6 ? r.result : null), () => null);
+  const tab = await chrome.tabs.create({ ...(from ? { windowId: from.windowId } : {}), url: 'about:blank', active: false });
+  const tabId = tab.id;
+  try {
+    if (groupId != null) await chrome.tabs.group({ groupId, tabIds: [tabId] });
+    await ensureAttached(tabId);
+    if (seed) {
+      await cdp(tabId, 'Page.addScriptToEvaluateOnNewDocument', {
+        source: `try { if (location.origin === ${JSON.stringify(seed.origin)} && !sessionStorage.length) for (const [k, v] of Object.entries(${seed.data})) sessionStorage.setItem(k, v); } catch {}`,
+      });
+    }
+    const report = { url, title: '', at: Date.now(), sizes: [], problems: [], notes: [] };
+    const add = (list, key, size, text) => {
+      const same = list.find((p) => p.key === key);
+      if (same) { if (!same.on.includes(size)) same.on.push(size); } else list.push({ key, text, on: [size] });
+    };
+    for (const key of keys) {
+      onStep(key);
+      const screen = QA_SCREENS[key];
+      await chrome.tabs.update(tabId, { url: 'about:blank' });
+      await waitForLoad(tabId, 5000);
+      await setScreen(tabId, screen);
+      const b = buf(tabId);
+      b.network.clear();
+      b.console = [];
+      b.host = '';
+      const t0 = Date.now();
+      const wait = waitForLoad(tabId, 30000);
+      await chrome.tabs.update(tabId, { url });
+      const slow = await wait;
+      await settle(tabId, t0, { min: 300, quiet: 500, max: Date.now() - t0 + 4000, navMax: 0 });
+      const now = await chrome.tabs.get(tabId);
+      checkUrl(now.url || '', s); // a redirect can end on a site the user blocked
+
+      const doc = [...b.network.values()].filter((r) => r.main).sort((x, y) => y.n - x.n)[0];
+      if (doc?.failed && !doc.status) {
+        add(report.problems, 'open', key, `The page did not open: ${doc.failed}`);
+        report.sizes.push({ key, width: screen.width, height: screen.height, image: null });
+        continue;
+      }
+      if (doc?.status >= 400) add(report.problems, 'status', key, `The page itself answered with an error: ${doc.status} ${doc.statusText}`.trim());
+      if (slow) add(report.problems, 'slow', key, 'Still loading after 30 seconds');
+      const layout = await page(tabId, 'audit', { width: screen.width, mobile: screen.mobile });
+      report.title ||= layout.title;
+      for (const p of layout.problems) add(report.problems, `${p.kind}:${p.text}`, key, p.text);
+      for (const p of layout.notes) add(report.notes, `${p.kind}:${p.text}`, key, p.text);
+      await settle(tabId, Date.now(), { min: 100, quiet: 300, max: 3000, navMax: 0 }); // requests the scrolling started
+
+      const blocked = [];
+      const thirdParty = [];
+      for (const r of [...b.network.values()].sort((x, y) => x.n - y.n)) {
+        if (!isFailed(r) || r === doc) continue;
+        const bare = r.url.split(/[?#]/)[0];
+        if (/BLOCKED_BY_CLIENT/.test(r.failed)) { blocked.push(hostOf(r.url)); continue; }
+        // Ads and analytics fail all the time and are not this page's fault.
+        if (/BLOCKED_BY_ORB/.test(r.failed) || (/^(Image|Ping|Other)$/.test(r.type) && siteOf(r.url) !== siteOf(now.url))) { thirdParty.push(hostOf(r.url)); continue; }
+        if (r.type === 'Image' && layout.problems.some((p) => p.kind === 'images' && p.text.includes(bare.slice(0, 80)))) continue; // listed as a broken image
+        const id = `net:${r.method} ${r.status || r.failed} ${bare}`;
+        if (/\/favicon\.ico$/.test(bare)) { add(report.notes, id, key, 'No favicon.ico'); continue; }
+        const body = r.status >= 400 && /^(XHR|Fetch)$/.test(r.type) ? await bodyOf(tabId, r) : null;
+        const said = body?.text ? redactBody(body.text, r.mime).replace(/\s+/g, ' ').trim().slice(0, 200) : '';
+        add(report.problems, id, key, `Request failed: ${r.method} ${r.status || r.failed}${r.why ? ` (${r.why})` : ''} ${r.url.slice(0, 200)}${said ? `, it said: ${said}` : ''}`);
+      }
+      if (blocked.length) add(report.notes, 'adblock', key, `An ad blocker or other extension in this Chrome blocked requests to ${[...new Set(blocked)].slice(0, 4).join(', ')}`);
+      if (thirdParty.length) add(report.notes, 'third', key, `Pictures or trackers from other sites failed: ${[...new Set(thirdParty)].slice(0, 4).join(', ')}`);
+      for (const m of b.console) {
+        // "Failed to load resource" repeats a request listed above
+        if (!/^(error|exception|assert)$/.test(m.level) || /^Failed to load resource/.test(m.text)) continue;
+        const t = m.text.replace(/\s+/g, ' ').trim().slice(0, 300);
+        add(report.problems, `console:${t.replace(/\d+/g, '0')}`, key, `${m.level === 'exception' ? 'JavaScript crash' : 'Console error'}: ${t}${m.url && !t.includes(m.url) ? `  (${redact(m.url).slice(0, 120)})` : ''}`);
+      }
+      const image = await capture(tabId, { scale: SIZES[key].scale }).catch(() => null);
+      report.sizes.push({ key, width: screen.width, height: screen.height, image });
+    }
+    const rank = (p) => ['open', 'status', 'slow', 'empty', 'console', 'net'].indexOf(p.key.split(':')[0]);
+    report.problems.sort((x, y) => (rank(x) < 0 ? 99 : rank(x)) - (rank(y) < 0 ? 99 : rank(y)));
+    const MAX = 40;
+    if (report.problems.length > MAX) report.notes.push({ key: 'more', on: [...keys], text: `${report.problems.length - MAX} more problems were left out` });
+    report.problems = report.problems.slice(0, MAX);
+    return report;
+  } finally {
+    await chrome.tabs.remove(tabId).catch(() => {});
+  }
+}
+
+// The popup's "Check this page": progress and the result go to storage.session, where qa.html shows them.
+let qaRunning = false;
+async function qaFromPopup({ tabId, url }) {
+  if (qaRunning) return { ok: false, error: 'A check is already running.' };
+  const from = tabId != null ? await chrome.tabs.get(tabId).catch(() => null) : null;
+  const target = url || from?.url || '';
+  const s = await getSettings();
+  try { checkUrl(target, s); } catch (e) { return { ok: false, error: e.message }; }
+  if (!/^https?:/i.test(target)) return { ok: false, error: 'Open a web page first.' };
+  qaRunning = true;
+  const save = (qa) => chrome.storage.session.set({ qa: { url: target, tabId: from?.id ?? null, ...qa } });
+  await save({ state: 'running', step: '' });
+  logActivity({ tool: 'qa_check', summary: 'You checked a page', host: hostOf(target) });
+  // only lend the tab's session to the same page, not to whatever the tab shows by now
+  runQa({ from: from && from.url === target ? from : null, url: target, onStep: (step) => save({ state: 'running', step }) }, s)
+    .then((report) => save({ state: 'done', report }), (e) => save({ state: 'error', error: String(e?.message || e) }))
+    .finally(() => { qaRunning = false; });
+  return { ok: true };
 }
 
 // ---------------------------------------------------------------- tools
@@ -1420,18 +1648,29 @@ const TOOLS = {
     return { text: note + list.map((m) => `[${m.level}] ${m.text}${m.url ? `  (${m.url})` : ''}`).join('\n') };
   },
 
-  async read_network_requests({ sessionId, tabId, urlPattern, limit = 100, clear }) {
-    await ownTab(sessionId, tabId);
+  async read_network_requests({ sessionId, tabId, urlPattern, limit = 100, clear, id, failedOnly, max_body }, s) {
+    const tab = await ownTab(sessionId, tabId);
+    checkUrl(tab.url || '', s);
     const fresh = !attached.has(tabId);
     await ensureAttached(tabId);
     const b = buf(tabId);
-    let list = [...b.network.values()];
+    if (id != null) return { text: await requestDetails(tabId, b, id, max_body) };
+    let list = [...b.network.values()].sort((x, y) => x.n - y.n);
     if (urlPattern) list = list.filter((r) => r.url.includes(urlPattern));
+    if (failedOnly) list = list.filter(isFailed);
     list = list.slice(-limit);
     if (clear) b.network.clear();
     const note = fresh ? 'Chrome Bridge just attached to this tab, so earlier requests were not captured. Reload the page to capture them.\n' : '';
-    if (!list.length) return { text: note + 'No matching network requests.' };
-    return { text: note + list.map((r) => `${r.method} ${r.failed ? 'FAILED(' + r.failed + ')' : r.status ?? 'pending'} ${r.type} ${r.url}`).join('\n') };
+    if (!list.length) return { text: note + (failedOnly ? 'No failed network requests.' : 'No matching network requests.') };
+    return { text: `${note}${list.map(requestLine).join('\n')}\n\nPass id (e.g. "${(list.find(isFailed) || list.at(-1)).n}") to see one request in full: headers, what was sent and what came back.` };
+  },
+
+  async qa_check({ sessionId, tabId, url, sizes }, s) {
+    const tab = await ownTab(sessionId, tabId);
+    const target = url ? normalizeUrl(url) : tab.url || '';
+    const same = new URL(target, 'about:blank').origin === new URL(tab.url || 'about:blank').origin;
+    const report = await runQa({ from: same ? tab : null, url: target, sizes, groupId: tab.groupId }, s);
+    return { text: reportText(report), images: report.sizes.filter((x) => x.image).map((x) => ({ label: `${SIZES[x.key].label}, ${x.width}x${x.height}`, ...x.image })) };
   },
 
   async resize_window({ sessionId, tabId, width, height }) {
@@ -1580,16 +1819,12 @@ const TOOLS = {
     const st = reset ? {} : { ...(emulated.get(tabId) || {}) };
     const notes = [];
     if (reset || device === 'desktop' || device === 'none') {
-      await cdp(tabId, 'Emulation.clearDeviceMetricsOverride').catch(() => {});
-      await cdp(tabId, 'Emulation.setTouchEmulationEnabled', { enabled: false }).catch(() => {});
-      await cdp(tabId, 'Network.setUserAgentOverride', { userAgent: navigator.userAgent }).catch(() => {});
+      await setScreen(tabId, null).catch(() => {});
       delete st.device;
     } else if (device || (width && height)) {
       const d = DEVICES[device] || (width && height ? { width: Math.round(width), height: Math.round(height), dpr: 1, mobile: false } : null);
       if (!d) throw new Error(`Unknown device "${device}". Use iphone, android, ipad or desktop, or give width and height.`);
-      await cdp(tabId, 'Emulation.setDeviceMetricsOverride', { width: d.width, height: d.height, deviceScaleFactor: d.dpr, mobile: d.mobile });
-      await cdp(tabId, 'Emulation.setTouchEmulationEnabled', { enabled: d.mobile });
-      await cdp(tabId, 'Network.setUserAgentOverride', { userAgent: d.ua || navigator.userAgent });
+      await setScreen(tabId, d);
       st.device = device ? `${device} (${d.width}x${d.height})` : `${d.width}x${d.height}`;
       notes.push('Reload the page (navigate to it again) so the site sees the new user agent.');
     }
@@ -1641,6 +1876,26 @@ const TOOLS = {
   },
 };
 
+// Settings › "Also list what each action changed": on top of the screenshot, never instead of it.
+const CHANGING = new Set(['left_click', 'right_click', 'double_click', 'triple_click', 'left_click_drag', 'type', 'key', 'scroll', 'hover']);
+async function withChanges(sessionId, tool, args, s, run) {
+  const tabId = args.tabId;
+  const track = s.reportChanges && tabId != null && (tool === 'form_input' || (tool === 'computer' && CHANGING.has(args.action)));
+  // ownTab first: another session's page must not even be looked at
+  const armed = track && await ownTab(sessionId, tabId).then(() => page(tabId, 'snapshot')).catch(() => false);
+  const t0 = Date.now();
+  const result = await run();
+  if (!armed || !result?.text) return result;
+  try {
+    if (tool === 'form_input') { await ensureAttached(tabId); await settle(tabId, t0, settleOpts(s)); }
+    const c = await page(tabId, 'changes');
+    const t = await chrome.tabs.get(tabId);
+    const list = c ? c.text : `a new page loaded: "${t.title}" ${t.url}`;
+    result.text += `\n\nWHAT CHANGED\n${list}\n(Compared once the page settled${c?.frames ? `; the ${c.frames} iframe${c.frames === 1 ? '' : 's'} on this page not included` : ''}. Anything slower is missing here: if this and the screenshot disagree, trust the screenshot and call read_page.)`;
+  } catch {}
+  return result;
+}
+
 const QUIET = new Set(['capture', 'end_session', 'wait_for_user', 'wait_for', 'downloads']); // wait_for_user logs itself when it starts
 
 async function handleCall({ sessionId, label, agent, tool, args = {} }) {
@@ -1663,7 +1918,7 @@ async function handleCall({ sessionId, label, agent, tool, args = {} }) {
   const live = tool !== 'end_session';
   if (live) touch(sessionId, +1);
   let result;
-  try { result = await fn({ ...args, sessionId }, s); } finally { if (live) touch(sessionId, -1); }
+  try { result = await withChanges(sessionId, tool, args, s, () => fn({ ...args, sessionId }, s)); } finally { if (live) touch(sessionId, -1); }
   if (!QUIET.has(tool)) {
     const tabId = args.tabId ?? result?.tabId;
     const entry = { session: sessionName(sessionId), tool, action: args.action || '', summary: args.action_summary || '' };

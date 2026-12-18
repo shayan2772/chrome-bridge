@@ -60,7 +60,7 @@ By hand, or for any other MCP client: [docs/SETUP.md](docs/SETUP.md).
 
 | | |
 |---|---|
-| [Setup](docs/SETUP.md) · [Guide](docs/GUIDE.md) · [Tools](docs/TOOLS.md) | Config for every agent, everyday use, all 25 tools |
+| [Setup](docs/SETUP.md) · [Guide](docs/GUIDE.md) · [Tools](docs/TOOLS.md) | Config for every agent, everyday use, all 26 tools |
 | [On your phone](docs/REMOTE.md) · [Safety](docs/SAFETY.md) | Remote access and notifications; the hard rules it follows |
 | [How it works](docs/HOW-IT-WORKS.md) · [Tests](docs/TESTING.md) · [vs Claude in Chrome](docs/COMPARISON.md) | The hub and file map; checks and timings; feature by feature |
 

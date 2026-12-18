@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Page check · Chrome Bridge</title>
+<link rel="icon" href="icons/icon-32.png">
+<style>
+  :root { --bg: #0c0c0e; --card: #16161a; --card2: #1d1d22; --line: #ffffff14; --text: #f4f4f5; --muted: #9a9aa3; --accent: #f97316; --accent2: #fbbf24; --ok: #22c55e; --bad: #f87171; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  main { max-width: 1080px; margin: 0 auto; padding: 36px 28px 80px; }
+  [hidden] { display: none !important; }
+  header { display: flex; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
+  .sum { flex: 1 1 420px; min-width: 0; }
+  h1 { font-size: 40px; line-height: 1.1; font-weight: 700; letter-spacing: -.03em; }
+  h1.ok { color: var(--ok); } h1.bad { color: var(--bad); }
+  .url { color: var(--muted); margin-top: 8px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
+  .url:hover { color: var(--text); }
+  .acts { display: flex; gap: 8px; }
+  button { font: inherit; font-size: 14px; font-weight: 600; border-radius: 10px; padding: 9px 15px; cursor: pointer; color: var(--text); background: var(--card2); border: 1px solid var(--line); }
+  button:hover { border-color: #ffffff40; }
+  button.go { color: #1c0a00; border-color: transparent; background: linear-gradient(135deg, var(--accent2), var(--accent)); }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
+
+  .shots { display: flex; align-items: flex-end; gap: 22px; margin: 34px 0 38px; }
+  figure { min-width: 0; }
+  figure .scr { display: block; width: 100%; border-radius: 12px; border: 1px solid var(--line); background: var(--card); overflow: hidden; }
+  figure img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  /* widths follow each screen's shape, so the three pictures are equally tall */
+  figure.desktop { flex: 1600 1 0; } figure.tablet { flex: 695 1 0; } figure.phone { flex: 462 1 0; }
+  figcaption { display: flex; flex-wrap: wrap; gap: 0 8px; justify-content: space-between; margin-top: 9px; font-size: 13.5px; color: var(--muted);  }
+  figcaption b { color: var(--text); font-weight: 600; }
+  figcaption .n { color: var(--bad); } figcaption .n.zero { color: var(--ok); }
+  .wait .scr { animation: breathe 1.3s ease-in-out infinite; }
+  @keyframes breathe { 50% { background: var(--card2); border-color: #f9731688; } }
+
+  ul { list-style: none; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+  li { display: flex; gap: 20px; padding: 14px 18px; align-items: baseline; }
+  li + li { border-top: 1px solid var(--line); }
+  li p { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  li p b { font-weight: 650; }
+  li span { flex: none; color: var(--muted); font-size: 13.5px; }
+  details { margin-top: 18px; }
+  summary { cursor: pointer; color: var(--muted); font-weight: 600; padding: 8px 2px; }
+  details ul { margin-top: 6px; }
+  .foot { color: var(--muted); font-size: 13.5px; margin-top: 20px; max-width: 70ch; }
+  @media (max-width: 640px) { h1 { font-size: 30px; } li { flex-direction: column; gap: 2px; } .shots { gap: 10px; } figcaption { flex-direction: column; gap: 0; } }
+  @media (prefers-reduced-motion: reduce) { .wait .scr { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="sum"><h1 id="head" aria-live="polite">Checking…</h1><a class="url" id="url" target="_blank" rel="noreferrer"></a></div>
+    <div class="acts"><button id="again" type="button">Check again</button><button id="copy" class="go" type="button">Copy for your agent</button></div>
+  </header>
+  <div class="shots" id="shots"></div>
+  <ul id="problems" hidden></ul>
+  <details id="notes" hidden><summary></summary><ul></ul></details>
+  <p class="foot" id="foot"></p>
+</main>
+<script type="module" src="qa.js"></script>
+</body>
+</html>

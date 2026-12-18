@@ -101,7 +101,7 @@ await shoot('features.webp', `
     <div class="tile">
       <div class="vis stat"><div class="big">0.3<small> s</small></div><div class="tags"><span>per click, screenshot included</span><span>iframes</span><span>shadow DOM</span><span>React re-renders</span></div></div>
       <h3>Fast, and sees everything</h3>
-      <p>25 tools: the Claude in Chrome set, plus tables, PDFs, downloads and device emulation.</p>
+      <p>26 tools: the Claude in Chrome set, plus tables, PDFs, downloads and device emulation.</p>
     </div>
     <div class="tile">
       <div class="vis local">

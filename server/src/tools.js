@@ -129,14 +129,30 @@ export const TOOL_DEFS = [
   },
   {
     name: 'read_network_requests',
-    description: 'HTTP requests made by the tab (method, status, type, url with secret-looking query values redacted). Cleared when the page moves to another domain.',
+    description: 'HTTP requests made by the tab: number, method, status, type, url, time and size. Pass id (a number from the list) to see one request in full: headers, what was sent and what came back, so you can tell why an API call failed. Passwords, tokens, cookies and keys show as REDACTED. Cleared when the page moves to another domain.',
     inputSchema: {
       type: 'object',
       properties: {
         tabId: TAB,
+        id: { type: ['string', 'number'], description: 'Number of one request from the list, to see its headers, sent body and response body.' },
+        failedOnly: { type: 'boolean', description: 'Only requests that failed or answered 400 or above.' },
         urlPattern: { type: 'string', description: 'Only requests whose url contains this.' },
         limit: { type: 'number', description: 'Default 100.' },
+        max_body: { type: 'number', description: 'With id: most characters of each body (default 10000, at most 200000).' },
         clear: { type: 'boolean' },
+      },
+      required: ['tabId'],
+    },
+  },
+  {
+    name: 'qa_check',
+    description: 'Check one page at desktop, tablet and phone size in a single call: console errors and crashes, failed requests (with what the server said), and layout faults (sideways scroll and what causes it, cut-off text, covered buttons, broken images, small tap targets). Returns a list of problems with a picture per size. It opens the page in a tab of its own and closes it, so your tab is left alone. It only loads and scrolls; test clicks and forms yourself afterwards. Takes about 5-20 s.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        tabId: TAB,
+        url: { type: 'string', description: 'Page to check. Default: the page open in the tab.' },
+        sizes: { type: 'array', items: { type: 'string', enum: ['desktop', 'tablet', 'phone'] }, description: 'Default: all three.' },
       },
       required: ['tabId'],
     },
@@ -438,11 +454,19 @@ export class Tools {
     }
     if (name === 'wait_for') timeout = (Math.min(30, args.timeout_s ?? 5) + 20) * 1000;
     if (name === 'downloads') timeout = (Math.min(300, args.wait_s ?? 0) + 15) * 1000;
-    const res = await this.ext(name, args, timeout);
+    if (name === 'qa_check') timeout = 170000;
+    const res = await this.ext(name, args, timeout).catch((e) => {
+      if (/^Unknown tool/.test(e.message)) throw new Error(`The Chrome Bridge extension in this Chrome is older than this server and does not know ${name}. Ask the user to press Update in the popup, or to reload the extension in chrome://extensions.`);
+      throw e;
+    });
     if (res.tabId != null) this.lastTabId = res.tabId;
     const content = [];
     if (res.image) content.push(...this.imageContent(res.image, args));
     if (res.text) content.push({ type: 'text', text: res.text });
+    for (const { label, ...img } of res.images || []) {
+      const [pic] = this.imageContent(img, {});
+      content.push({ type: 'text', text: `${label} (picture ss_${this.shotSeq}; the tab it came from is closed, so don't use it for click coordinates)` }, pic);
+    }
     await this.recordFrame(name, args);
     return content.length ? content : [{ type: 'text', text: 'ok' }];
   }

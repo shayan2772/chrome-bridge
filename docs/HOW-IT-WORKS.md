@@ -45,7 +45,9 @@ Cloudflare Quick Tunnel (or localhost.run) exposes only the service's phone side
 |---|---|
 | `extension/manifest.json` | MV3 manifest: debugger, tabs, tabGroups, scripting, storage, notifications, downloads |
 | `extension/background.js` | Service worker: hub connection, tab groups and their status, notifications, CDP input, screenshots, page-settle wait, tools |
-| `extension/content.js` | Injected into each frame: accessibility tree and refs (incl. shadow DOM), find, form_input, page text, extract, files, frame positions, overlay, the Done banner |
+| `extension/content.js` | Injected into each frame: accessibility tree and refs (incl. shadow DOM), find, form_input, page text, extract, what an action changed, the layout audit, files, frame positions, overlay, the Done banner |
+| `extension/redact.js` | Hides secrets in the URLs, headers and bodies the network tools show |
+| `extension/qa.*`, `qa-report.js` | The page check's report page, and its plain-text version |
 | `extension/popup.*` | Status, session list, pause switch, Remote access card, activity log, and every setting behind the gear |
 | `extension/settings.js` | Every setting with its default and limits |
 | `extension/offscreen.*`, `extension/sounds/` | A hidden page that plays the "needs you" chime (MV3 can't play audio from the service worker) |

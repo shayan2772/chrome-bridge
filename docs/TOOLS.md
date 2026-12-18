@@ -18,7 +18,9 @@
 | `form_input` | Set a field, select or checkbox by ref (works with React forms) |
 | `file_upload`, `upload_image` | Attach a local file to a file input, or drop an image/screenshot onto the page |
 | `javascript_tool` | Run JavaScript in the page (top-level `await` works) |
-| `read_console_messages`, `read_network_requests` | Console output and network requests since the tab was attached (secret-looking URL params redacted) |
+| `read_console_messages` | Console output since the tab was attached |
+| `read_network_requests` | Every request since the tab was attached, with status, time and size (`failedOnly` for the ones that went wrong). Pass a request's `id` to see it in full: headers, what was sent, what came back. Passwords, tokens, cookies and keys show as `REDACTED` |
+| `qa_check` | One page at desktop, tablet and phone size in a single call: console errors, failed requests, and layout faults (sideways scroll and its cause, cut-off text, covered buttons, broken images, small tap targets), with a picture per size. Runs in a tab of its own, so yours is left alone |
 | `gif_creator` | Record the session's actions and export a GIF with click circles |
 | `browser_batch` | Run several steps in one call |
 | `list_connected_browsers`, `select_browser` | The connected Chromes by name, and choosing one by the name the user gives |

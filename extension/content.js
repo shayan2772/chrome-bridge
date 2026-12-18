@@ -131,25 +131,27 @@
     return r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth && r.width > 0 && r.height > 0;
   }
 
-  function describe(el, role, indent, nameOverride) {
+  // full: for comparing two moments of a page, so nothing is shortened and scrolling alone changes nothing.
+  function describe(el, role, indent, nameOverride, full = false) {
     let s = '  '.repeat(indent) + role;
     const name = nameOverride ?? nameOf(el, role);
-    if (name) s += ` "${trunc(name, 100).replace(/"/g, "'")}"`;
+    if (name) s += ` "${(full ? name : trunc(name, 100)).replace(/"/g, "'")}"`;
     s += ` [${refFor(el, role, name)}]`;
     const extra = [];
+    const cut = (x, n) => (full ? x : trunc(x, n));
     const t = el.tagName;
-    if (role === 'link' && el.getAttribute('href')) extra.push('href=' + trunc(el.getAttribute('href'), 120));
+    if (role === 'link' && el.getAttribute('href')) extra.push('href=' + cut(el.getAttribute('href'), 120));
     if (role === 'heading') extra.push('level=' + (Number(t[1]) || el.getAttribute('aria-level') || ''));
     if (t === 'INPUT' || t === 'TEXTAREA') {
       const ty = (el.type || 'text').toLowerCase();
       if (t === 'INPUT' && !['text', 'checkbox', 'radio', 'submit', 'button'].includes(ty)) extra.push('type=' + ty);
       if (ty === 'checkbox' || ty === 'radio') extra.push(el.checked ? 'checked' : 'unchecked');
       else if (ty === 'password') { if (el.value) extra.push('value=[hidden]'); }
-      else if (ty !== 'file' && el.value && !['submit', 'button', 'reset'].includes(ty)) extra.push('value="' + trunc(el.value, 80) + '"');
+      else if (ty !== 'file' && el.value && !['submit', 'button', 'reset'].includes(ty)) extra.push('value="' + cut(el.value, 80) + '"');
     }
     if (t === 'SELECT') {
       const sel = [...el.selectedOptions].map((o) => clean(o.text)).join(', ');
-      if (sel) extra.push('selected="' + trunc(sel, 80) + '"');
+      if (sel) extra.push('selected="' + cut(sel, 80) + '"');
     }
     const checked = el.getAttribute('aria-checked');
     if (checked && t !== 'INPUT') extra.push('checked=' + checked);
@@ -157,7 +159,7 @@
     if (exp) extra.push('expanded=' + exp);
     if (el.disabled || el.getAttribute('aria-disabled') === 'true') extra.push('disabled');
     if (el.required) extra.push('required');
-    if (!inViewport(el)) extra.push('offscreen');
+    if (!full && !inViewport(el)) extra.push('offscreen');
     if (extra.length) s += ' ' + extra.join(' ');
     return s;
   }
@@ -218,6 +220,188 @@
       body += `\n\n[truncated: the tree is ${total} chars. Pass a larger max_chars, or use depth / ref_id to focus on part of the page]`;
     }
     return head + body;
+  }
+
+  // ------------------------------------------------------------ what an action changed
+  // snapshot() remembers the page before an action, changes() says what is different after it. It reads the same
+  // things as readPage, but the whole tree and the full text, so a change is never hidden by shortening.
+  let before = null;
+  function pageState() {
+    const els = new Map(); // ref -> line without the ref
+    const texts = new Map(); // text -> how many times
+    let frames = 0;
+    const visit = (el) => {
+      if (SKIP_TAGS.has(el.tagName) || el.tagName === 'CHROME-BRIDGE-OVERLAY') return;
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || el.getAttribute('aria-hidden') === 'true' || el.hidden) return;
+      const role = roleOf(el);
+      if (role === null) return;
+      if (el.tagName === 'IFRAME') frames++;
+      const visible = cs.visibility !== 'hidden' && cs.visibility !== 'collapse';
+      const listed = visible && (isInteractive(el, role, cs) || !['generic', 'presentation', 'none'].includes(role));
+      if (listed) {
+        // A container's name is all the text inside it, which is compared piece by piece below.
+        const container = ['listitem', 'cell', 'label', 'columnheader', 'treeitem'].includes(role) && el.childElementCount > 0;
+        const line = describe(el, role, 0, container ? '' : undefined, true);
+        const ref = elRef.get(el);
+        els.set(ref, line.replace(` [${ref}]`, ''));
+        if (NO_DESCEND.has(role)) return;
+      }
+      const named = listed && NAME_FROM_CONTENT.has(role) && el.childElementCount === 0;
+      for (const child of childrenOf(el)) {
+        if (child.nodeType === 1) visit(child);
+        else if (child.nodeType === 3 && visible && !named) {
+          const t = clean(child.textContent);
+          if (t) texts.set(t, (texts.get(t) || 0) + 1);
+        }
+      }
+    };
+    visit(document.body || document.documentElement);
+    return { els, texts, frames, title: document.title, url: location.href, scroll: Math.round(scrollY) };
+  }
+  function snapshot() { before = pageState(); return true; }
+
+  // The part of two long lines where they differ, so the change itself is always in view.
+  function around(a, b, n = 160) {
+    if (a.length <= n && b.length <= n) return [a, b];
+    let i = 0;
+    while (i < a.length && a[i] === b[i]) i++;
+    const from = Math.max(0, i - 40);
+    const cut = (s) => (from ? '…' : '') + s.slice(from, from + n) + (s.length > from + n ? '…' : '');
+    return [cut(a), cut(b)];
+  }
+  function changes({ max = 40 } = {}) {
+    if (!before) return null; // a new page: there is nothing to compare it with
+    const a = before;
+    const b = pageState();
+    before = null;
+    const out = [];
+    if (a.url !== b.url) out.push(`address: ${a.url} -> ${b.url}`);
+    if (a.title !== b.title) out.push(`title: "${a.title}" -> "${b.title}"`);
+    const added = [];
+    const changed = [];
+    const gone = new Map(); // line -> refs, so a re-rendered element that looks the same is not called a change
+    for (const [ref, line] of a.els) if (!b.els.has(ref)) gone.set(line, [...(gone.get(line) || []), ref]);
+    for (const [ref, line] of b.els) {
+      const old = a.els.get(ref);
+      if (old === line) continue;
+      if (old !== undefined) { const [x, y] = around(old, line); changed.push(`~ [${ref}] ${x} -> ${y}`); continue; }
+      const same = gone.get(line);
+      if (same?.length) { same.pop(); continue; }
+      added.push(`+ ${trunc(line, 200)} [${ref}]`);
+    }
+    for (const [t, n] of b.texts) if (n > (a.texts.get(t) || 0)) added.push(`+ text "${trunc(t, 200)}"`);
+    const removed = [];
+    for (const [line, refs] of gone) for (let i = 0; i < refs.length; i++) removed.push(`- ${trunc(line, 200)}`);
+    for (const [t, n] of a.texts) if (n > (b.texts.get(t) || 0)) removed.push(`- text "${trunc(t, 200)}"`);
+    const all = [...changed, ...added, ...removed];
+    out.push(...all.slice(0, max));
+    if (all.length > max) out.push(`… and ${all.length - max} more changes not listed: call read_page to see them all`);
+    if (!out.length) out.push(a.scroll !== b.scroll ? `nothing but the scroll position (${a.scroll} -> ${b.scroll})` : 'nothing that read_page would show');
+    return { text: out.join('\n'), frames: b.frames };
+  }
+
+  // ------------------------------------------------------------ layout audit (qa_check)
+  // Looks for layout faults a person would call broken at this screen size. Each check skips what sites do on
+  // purpose (carousels, text with an ellipsis, hidden helpers), because a false alarm costs more than a miss.
+  function where(el) {
+    const id = el.id && /^[\w-]+$/.test(el.id) ? `#${el.id}` : '';
+    const cls = !id && typeof el.className === 'string' ? el.className.trim().split(/\s+/).filter((c) => /^[a-z][\w-]*$/i.test(c)).slice(0, 2).map((c) => `.${c}`).join('') : '';
+    const role = roleOf(el);
+    const name = trunc(clean((role && nameOf(el, role)) || el.innerText || ''), 50);
+    return `<${el.tagName.toLowerCase()}${id || cls}>${name ? ` "${name.replace(/"/g, "'")}"` : ''}`;
+  }
+  async function audit({ width, mobile } = {}) {
+    const docEl = document.documentElement;
+    const body = document.body;
+    if (!body) return { problems: [{ kind: 'empty', text: 'The page is empty' }], notes: [] };
+    // Walk down the page once so lazy images and sections load, then return to the top.
+    const steps = Math.min(15, Math.ceil(docEl.scrollHeight / innerHeight));
+    for (let i = 1; i < steps; i++) { scrollTo({ top: i * innerHeight, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 90)); }
+    scrollTo({ top: 0, behavior: 'instant' });
+    await new Promise((r) => setTimeout(r, 250));
+
+    const problems = [];
+    const notes = [];
+    const els = [];
+    const walk = (n) => {
+      if (SKIP_TAGS.has(n.tagName) || n.tagName === 'CHROME-BRIDGE-OVERLAY') return;
+      const cs = getComputedStyle(n);
+      if (cs.display === 'none') return;
+      if (cs.visibility !== 'hidden' && cs.opacity !== '0') els.push([n, cs, n.getBoundingClientRect()]);
+      if (n.tagName !== 'svg' && n.tagName !== 'SVG') for (const c of childrenOf(n)) if (c.nodeType === 1) walk(c);
+    };
+    walk(body);
+    const shown = (r) => r.width > 2 && r.height > 2;
+    const ownText = (el) => clean([...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' '));
+    const list = (arr, n = 4) => arr.slice(0, n).join('; ') + (arr.length > n ? `; and ${arr.length - n} more` : '');
+    const vw = docEl.clientWidth;
+
+    if (!clean(body.innerText) && !els.some(([el]) => /^(IMG|CANVAS|VIDEO|SVG|IFRAME)$/i.test(el.tagName))) problems.push({ kind: 'empty', text: 'The page is blank: no text and no pictures' });
+    if (mobile && !document.querySelector('meta[name=viewport]')) problems.push({ kind: 'viewport', text: 'No mobile viewport tag, so phones show a shrunken desktop page' });
+
+    // Sideways scroll, and what causes it. An element inside its own scrolling or clipping box does not count.
+    const clips = (cs) => /hidden|clip|auto|scroll/.test(cs.overflowX);
+    const contained = (el) => {
+      for (let p = el.parentElement; p && p !== body && p !== docEl; p = p.parentElement) {
+        if (clips(getComputedStyle(p)) && p.getBoundingClientRect().right <= vw + 2) return true;
+      }
+      return false;
+    };
+    const locked = /hidden|clip/.test(getComputedStyle(docEl).overflowX) || /hidden|clip/.test(getComputedStyle(body).overflowX);
+    const past = els.filter(([el, cs, r]) => shown(r) && r.right > vw + 2 && r.left < vw && cs.position !== 'fixed' && !contained(el));
+    const deepest = past.filter(([el]) => !past.some(([o]) => o !== el && el.contains(o)));
+    if (docEl.scrollWidth > vw + 2 && !locked) {
+      problems.push({ kind: 'overflow', text: `Scrolls sideways: the page is ${docEl.scrollWidth} px wide on a ${vw} px screen${deepest.length ? `. Caused by ${list(deepest.map(([el]) => where(el)), 3)}` : ''}` });
+    } else if (locked) {
+      const cut = deepest.filter(([el, cs, r]) => (isInteractive(el, roleOf(el), cs) || ownText(el)) && r.right > vw + 8);
+      if (cut.length) problems.push({ kind: 'cutoff', text: `Cut off at the right edge: ${list(cut.map(([el]) => where(el)))}` });
+    }
+
+    const broken = els.filter(([el]) => el.tagName === 'IMG' && el.complete && el.naturalWidth === 0 && (el.currentSrc || el.getAttribute('src')) && !/\.svg(\?|#|$)|^data:image\/svg/i.test(el.currentSrc || el.src));
+    if (broken.length) problems.push({ kind: 'images', text: `${broken.length} broken image${broken.length === 1 ? '' : 's'}: ${list(broken.map(([el]) => trunc((el.currentSrc || el.src).split('?')[0], 90)), 3)}` });
+
+    // Not really on screen: its middle lies outside a box that clips it (a truncated row, a closed panel).
+    const clippedAway = (el, r) => {
+      const x = r.left + r.width / 2;
+      const y = r.top + r.height / 2;
+      for (let p = el.parentElement; p && p !== body; p = p.parentElement) {
+        const cs = getComputedStyle(p);
+        if (!/hidden|clip|auto|scroll/.test(cs.overflowX + cs.overflowY)) continue;
+        const b = p.getBoundingClientRect();
+        if (x < b.left || x > b.right || y < b.top || y > b.bottom) return true;
+      }
+      return false;
+    };
+    const clipped = els.filter(([el, cs, r]) => {
+      if (!shown(r) || el.closest('[aria-hidden=true], [role=presentation]') || clippedAway(el, r) || r.width < 12 || !ownText(el) || cs.textOverflow === 'ellipsis' || (cs.webkitLineClamp && cs.webkitLineClamp !== 'none') || cs.clipPath !== 'none') return false;
+      if (Math.abs(parseFloat(cs.textIndent)) > 100) return false; // text replaced by an image
+      const line = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2;
+      return (/hidden|clip/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 4) || (/hidden|clip/.test(cs.overflowY) && cs.maxHeight === 'none' /* a max-height is a summary shortened on purpose */ && el.scrollHeight > el.clientHeight + line * 0.6);
+    });
+    if (clipped.length) problems.push({ kind: 'clipped', text: `Text cut off: ${list(clipped.map(([el]) => where(el)))}` });
+
+    // Buttons and links on the first screen that something else sits on. Fixed layers (cookie bars, chat bubbles,
+    // dialogs) are meant to cover the page.
+    const controls = els.filter(([el, cs, r]) => shown(r) && cs.pointerEvents !== 'none' && INTERACTIVE_ROLES.has(roleOf(el)) && !el.disabled);
+    const floats = (el) => { for (let p = el; p && p !== body; p = p.parentElement) if (/fixed|sticky/.test(getComputedStyle(p).position)) return true; return false; };
+    const deepAt = (x, y) => { let e = document.elementFromPoint(x, y); for (let s; e && (s = shadowOf(e)); ) { const i = s.elementFromPoint(x, y); if (!i || i === e) break; e = i; } return e; };
+    const related = (a, b) => { for (let p = b; p; p = p.parentNode || p.host) if (p === a) return true; for (let p = a; p; p = p.parentNode || p.host) if (p === b) return true; return !!a.labels && [...a.labels].some((l) => l.contains(b)); };
+    const covered = [];
+    for (const [el, , r] of controls) {
+      if (r.top < 0 || r.left < 0 || r.bottom > innerHeight || r.right > vw || clippedAway(el, r) || el.closest('[aria-hidden=true]')) continue;
+      const points = [[0.5, 0.5], [0.2, 0.3], [0.8, 0.3], [0.2, 0.7], [0.8, 0.7]].map(([fx, fy]) => deepAt(r.left + r.width * fx, r.top + r.height * fy));
+      if (points.every((p) => p && p.tagName !== 'CHROME-BRIDGE-OVERLAY' && !related(el, p) && !floats(p))) covered.push(`${where(el)} under ${where(points[0])}`);
+    }
+    if (covered.length) problems.push({ kind: 'covered', text: `Can't be clicked because something covers it: ${list(covered, 3)}` });
+
+    if (mobile) {
+      // Text links are as tall as their line, which is normal; buttons, fields and icon links should be bigger.
+      const textLink = (el) => roleOf(el) === 'link' && !!clean(el.innerText);
+      const small = controls.filter(([el, cs, r]) => (r.width < 24 || r.height < 24) && !textLink(el) && !clippedAway(el, r) && !(el.labels?.length) && r.right > 0 && r.left < vw);
+      if (small.length) notes.push({ kind: 'small', text: `${small.length} tap target${small.length === 1 ? '' : 's'} smaller than 24 px: ${list(small.map(([el]) => where(el)), 3)}` });
+    }
+    return { problems, notes, title: document.title, height: docEl.scrollHeight, width: vw, asked: width };
   }
 
   const STOP = new Set(['the', 'a', 'an', 'to', 'of', 'for', 'in', 'on', 'and', 'or', 'with', 'that', 'this', 'containing', 'contains', 'element', 'named', 'called', 'labeled', 'labelled']);
@@ -660,7 +844,7 @@
   const born = performance.timeOrigin;
   function inputSince({ t = 0 } = {}) { return { got: lastInput >= t, born, top: window === window.top }; }
 
-  const fns = { readPage, find, formInput, pageText, refPoint, scrollToRef, setFiles, dropFiles, overlay, attention, attentionRect, askTexts, extract, ping, frameOwners, inputSince };
+  const fns = { readPage, snapshot, changes, audit, find, formInput, pageText, refPoint, scrollToRef, setFiles, dropFiles, overlay, attention, attentionRect, askTexts, extract, ping, frameOwners, inputSince };
 
   window.__chromeBridge = {
     async call(fn, args) {

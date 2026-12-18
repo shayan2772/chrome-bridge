@@ -158,6 +158,16 @@
   #remote .note code { color: var(--text); font: 11px ui-monospace, Menlo, monospace; background: var(--card2); padding: 1px 5px; border-radius: 5px; }
   #remote .note a { color: var(--accent); }
 
+  /* QA check of the page in front */
+  #qa { display: flex; align-items: center; gap: 10px; margin: 10px 12px 0; padding: 12px 13px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+  #qa svg { flex: none; color: var(--accent); }
+  #qa .t { flex: 1; min-width: 0; }
+  #qa b { font-weight: 650; display: block; }
+  #qa span { color: var(--muted); font-size: 11px; display: block; }
+  #qa button { flex: none; border: 1px solid var(--line); background: var(--card2); color: var(--text); font: inherit; font-size: 11.5px; font-weight: 600; padding: 6px 12px; border-radius: 8px; cursor: pointer; }
+  #qa button:hover:not(:disabled) { border-color: #ffffff30; }
+  #qa button:disabled { opacity: .45; cursor: default; }
+
   footer { display: flex; justify-content: space-between; padding: 10px 16px 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
   footer span { display: flex; align-items: center; gap: 5px; }
   footer .fr { gap: 10px; }
@@ -215,6 +225,11 @@
         <button class="s-switch" id="rswitch" role="switch" title="Remote access on or off"></button>
       </div>
       <div class="rbody" id="rbody"></div>
+    </section>
+    <section id="qa">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>
+      <div class="t"><b>Check this page</b><span id="qaSub">Errors and layout, on 3 screen sizes</span></div>
+      <button id="qaBtn" type="button">Check</button>
     </section>
     <div class="sechead"><span>Recent activity</span></div>
     <div class="list"><ul id="log"></ul></div>

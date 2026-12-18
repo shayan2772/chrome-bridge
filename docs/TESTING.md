@@ -5,7 +5,7 @@
 ## Test
 
 ```bash
-cd server && npm test             # 75 end-to-end checks + 22 remote-access checks in Playwright's Chromium
+cd server && npm test             # 82 end-to-end checks, 26 remote-access checks and 6 update checks in Playwright's Chromium
 npm run smoke                     # a short live run against your own Chrome (opens and closes one tab)
 npm run readme-images             # rebuilds the images in docs/images/ (WebP, ~40 KB each)
 ```
@@ -24,12 +24,14 @@ npm run readme-images             # rebuilds the images in docs/images/ (WebP, ~
   (real push services only, none while the app is on screen, the ask and the reply), the installed phone app on its
   own site (pairing from the `#h=…&k=…` link, other sites refused, moving to a new address a notification
   brought), revoke, new link, lockout and the admin port's refusals.
+- **The page check** runs against a page with one of each fault, and a page full of patterns it must not complain about
+  (carousel, ellipsis, cookie bar, shortened summary).
 - GitHub Actions runs `npm test` on Ubuntu, Windows and macOS (`.github/workflows/test.yml`).
 - It uses its own port, so it never touches a Chrome Bridge you have running.
 
 ## Results
 
-**Tests:** 75 of 75 end-to-end checks and 22 of 22 remote-access checks pass (2026-12-10). Used day to day with Claude Code. The Cursor, Codex and
+**Tests:** 82 of 82 end-to-end checks, 26 of 26 remote-access checks and 6 of 6 update checks pass (2026-12-18). Used day to day with Claude Code. The Cursor, Codex and
 Gemini CLI setups and hooks follow each agent's documentation as of December 2026; the e2e test covers a Cursor
 session and Cursor's hook input.
 
