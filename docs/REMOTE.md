@@ -84,13 +84,16 @@ While remote access is on:
   - It runs in the same permission mode as the session on the computer: a session in auto mode stays in auto mode,
     so a task from the phone isn't stopped at every step. (Bypass permissions is the one exception: a run from the
     phone falls back to asking.)
-  - Whatever that mode still asks about comes to the phone, with **Allow** and **Deny**.
+  - The mode shows above the message box (*Auto mode*, *Asks each step*…). Whatever it still asks about comes to the
+    phone, with **Allow** and **Deny**.
   - The open VS Code panel or terminal doesn't show these turns until you reopen the session there with
     `/resume`. If you type in the old panel without reopening it, it carries on from before the phone turns.
-- **A chat that isn't open anywhere** (closed in VS Code or the terminal, or from days ago): press **Older chats**
-  under the list on the phone. It lists the last 100 Claude Code chats on the computer, newest first, with a search
-  box. Tap one and it joins the list as an idle session; your next message wakes it the same way, in the folder the
+- **A chat that isn't open anywhere** (closed in VS Code or the terminal, or from days ago): open **History**
+  on the phone. It lists the last 100 Claude Code chats on the computer, newest first, with a search box and a filter
+  by folder. Tap one and it joins the list as an idle session; your next message wakes it the same way, in the folder the
   chat started in. The phone gets each chat's title, the name of its folder and its last message, never the full path.
+- **After an update** the remote service replaces itself with the new code within about two minutes, once nothing is
+  running from a phone. Phones reconnect by themselves. Settings on the phone shows the version the computer runs.
 - **If a woken session is also typed into on the computer** at the same moment, two runs work on the same
   conversation. Use one place at a time.
 - **Optional, `BRIDGE_REMOTE_HOLD=on`:** a session you have open on the phone waits for you when it finishes a

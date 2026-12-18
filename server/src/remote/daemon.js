@@ -22,7 +22,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { spawn } from 'node:child_process';
+import { spawn, execFile } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
@@ -30,6 +30,16 @@ import QRCode from 'qrcode';
 import { REMOTE_PORT, REMOTE_ADMIN_PORT, REMOTE_FILE, REMOTE_APP_URL, EXTENSION_IDS, PROJECT_DIR, getToken } from '../config.js';
 import { agentKey, agentName } from '../agent.js';
 import { findTranscript, safeTranscript, readTranscript, listTranscripts, startCwd } from './transcript.js';
+
+// Started by the copy that is running now, to replace it with newer code (see replaceMe): say that this code loads,
+// then wait for the old one to be gone before reading its state file and taking its ports.
+if (process.env.BRIDGE_REMOTE_TAKEOVER && process.send) {
+  delete process.env.BRIDGE_REMOTE_TAKEOVER;
+  const gone = new Promise((r) => process.once('disconnect', r));
+  process.send('loaded');
+  const ok = await Promise.race([gone.then(() => true), new Promise((r) => setTimeout(r, 30000, false))]);
+  if (!ok) process.exit(0);
+}
 
 const require = createRequire(import.meta.url);
 const webpush = require('web-push');
@@ -43,6 +53,8 @@ const CHAT_ITEMS = 200;
 const log = (...a) => { if (process.env.BRIDGE_REMOTE_DEBUG) console.error('[remote]', ...a); };
 
 // ---------------------------------------------------------------- state (.remote.json, mode 600)
+// This code's version, as it was when it started: what Settings on the phone shows.
+const VERSION = (() => { try { return JSON.parse(fs.readFileSync(path.join(PROJECT_DIR, 'extension', 'manifest.json'), 'utf8')).version; } catch { return ''; } })();
 const hash = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
 const rnd = (n = 24) => crypto.randomBytes(n).toString('base64url');
 function load() {
@@ -81,7 +93,7 @@ function publicSession(s) {
     status: live && s.hold ? 'waiting' : s.status, cols: s.cols, rows: s.rows, startedAt: s.startedAt, endedAt: s.endedAt || null,
     last: last ? last.text.slice(0, 140) : '', active: s.active || s.startedAt,
     ...(live ? {
-      queued: s.queue.length, released: s.released, woken: !!s.runner,
+      queued: s.queue.length, released: s.released, woken: !!s.runner, mode: runMode(s),
       // waiting: straight in · working: after its next step · idle: woken in the background (Claude Code only)
       reachable: !!s.hold || s.status === 'working' || s.status === 'asking' || canWake(s),
     } : {}),
@@ -577,7 +589,7 @@ const tunnelHost = () => { try { return new URL(tunnel.url).host; } catch { retu
 const link = () => (!tunnel.url ? '' : REMOTE_APP_URL ? `${REMOTE_APP_URL}#h=${tunnelHost()}&k=${state.secret}` : `${tunnel.url}/#k=${state.secret}`);
 
 // ---------------------------------------------------------------- phone side (REMOTE_PORT)
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
 const VENDOR = {
   '/vendor/xterm.js': require.resolve('@xterm/xterm/lib/xterm.js'), // the phone app's build copies these too
   '/vendor/xterm.css': require.resolve('@xterm/xterm/css/xterm.css'),
@@ -598,7 +610,7 @@ const phoneHttp = http.createServer((req, res) => {
   let file = url.pathname === '/' ? path.join(WEB_DIR, 'index.html') : VENDOR[url.pathname];
   const logo = /^\/agents\/([a-z]+)\.svg$/.exec(url.pathname); // the extension's agent logos
   if (logo) file = path.join(AGENT_ICONS, `${logo[1]}.svg`);
-  if (!file && /^\/[a-z0-9-]+\.(js|css|svg|png|webmanifest)$/.test(url.pathname)) file = path.join(WEB_DIR, url.pathname.slice(1));
+  if (!file && /^\/[a-z0-9-]+\.(js|css|svg|png|woff2|webmanifest)$/.test(url.pathname)) file = path.join(WEB_DIR, url.pathname.slice(1));
   if (!file || !fs.existsSync(file) || req.method !== 'GET') { res.writeHead(404); return res.end(); }
   // The agents' logos are also shown by the phone app on its own address (GitHub Pages).
   res.writeHead(200, {
@@ -732,7 +744,7 @@ function ready(ws, kill) {
   ws.visible = true;
   phones.add(ws);
   const dev = state.devices.find((d) => d.id === ws.deviceId);
-  send(ws, { type: 'ready', vapidKey: state.vapid.publicKey, push: !!dev?.push, allTurns: !!dev?.allTurns });
+  send(ws, { type: 'ready', version: VERSION, vapidKey: state.vapid.publicKey, push: !!dev?.push, allTurns: !!dev?.allTurns });
   send(ws, { type: 'sessions', list: sessionList() });
 }
 
@@ -759,7 +771,7 @@ const readBody = (req) => new Promise((resolve) => {
 async function status() {
   const l = link();
   return {
-    running: true, enabled: state.enabled, tunnel: { status: TUNNEL ? tunnel.status : 'disabled', url: tunnel.url, error: tunnel.error, provider: tunnel.provider },
+    running: true, pid: process.pid, version: VERSION, enabled: state.enabled, tunnel: { status: TUNNEL ? tunnel.status : 'disabled', url: tunnel.url, error: tunnel.error, provider: tunnel.provider },
     link: l, qr: l ? await QRCode.toString(l, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' }) : '',
     sessions: sessionList(),
     pending: [...pending.values()].map(({ id, name, code, at }) => ({ id, name, code, at })),
@@ -905,6 +917,7 @@ const adminHttp = http.createServer(async (req, res) => {
       else if (body.state === 'idle') { s.status = 'idle'; if (text) addChat(s, { role: 'agent', text, at: Date.now() }); else pushSessions(); }
       return json(res, 200, { ok: true }, req);
     }
+    case 'POST /reload': return json(res, 200, { ok: !busy() && await replaceMe() }, req);
     case 'POST /stop': {
       json(res, 200, { ok: true }, req);
       return shutdown();
@@ -965,6 +978,44 @@ function shutdown() {
 process.on('SIGTERM', shutdown);
 process.on('SIGINT', shutdown);
 
+// This service outlives every session, so after an update it would go on running the old code for days. Once a minute
+// it looks at the installed version of server/ (git's id for that folder, so only an update or a commit counts, not an
+// edit in progress). When it has changed, a new copy is started, and takes over only once its code has loaded: a
+// broken or half-installed update leaves this one running. Not while a phone's task or a waiting session is on.
+const busy = () => [...sessions.values()].some((s) => s.runner || s.hold || s.asks?.size || (s.wrapper && !s.endedAt));
+let replacing = false;
+function replaceMe() {
+  if (replacing || stopping) return Promise.resolve(false);
+  replacing = true;
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, [fileURLToPath(import.meta.url)], {
+      detached: true, windowsHide: true, stdio: ['ignore', 'ignore', 'ignore', 'ipc'], env: { ...process.env, BRIDGE_REMOTE_TAKEOVER: '1' },
+    });
+    const fail = () => { clearTimeout(timer); replacing = false; child.removeAllListeners(); child.on('error', () => {}); child.kill(); resolve(false); };
+    const timer = setTimeout(fail, 20000);
+    child.once('error', fail);
+    child.once('exit', fail);
+    child.once('message', () => {
+      clearTimeout(timer);
+      if (busy()) return fail(); // something started meanwhile: next time
+      child.removeAllListeners('exit');
+      child.unref();
+      resolve(true);
+      log('newer code: handing over');
+      shutdown();
+    });
+  });
+}
+const installed = () => new Promise((r) => execFile('git', ['rev-parse', 'HEAD:server'], { cwd: PROJECT_DIR, windowsHide: true, timeout: 5000 }, (e, out) => r(e ? '' : out.trim())));
+let running = process.env.BRIDGE_REMOTE_SELF_UPDATE === 'off' ? '' : await installed();
+let seen = running;
+if (running) setInterval(async () => {
+  const now = await installed();
+  // Twice the same, a minute apart: an update may still be installing packages.
+  if (now && now !== running && now === seen && !busy()) await replaceMe();
+  if (now) seen = now;
+}, 60 * 1000).unref();
+
 adminHttp.on('error', (e) => {
   if (e.code === 'EADDRINUSE') { log('already running'); process.exit(0); } // one remote service per machine
   throw e;
@@ -973,7 +1024,7 @@ phoneHttp.on('error', (e) => { console.error(`[remote] phone port ${REMOTE_PORT}
 adminHttp.listen(REMOTE_ADMIN_PORT, '127.0.0.1', () => {
   phoneHttp.listen(REMOTE_PORT, '127.0.0.1', () => {
     log(`phone side 127.0.0.1:${REMOTE_PORT}, admin 127.0.0.1:${REMOTE_ADMIN_PORT}, state ${REMOTE_FILE}`);
-    if (process.send) process.send('ready');
+    if (process.connected) process.send('ready'); // a copy that took over has nobody left to tell
     startTunnel();
   });
 });

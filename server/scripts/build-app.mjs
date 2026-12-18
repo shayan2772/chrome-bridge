@@ -37,6 +37,13 @@ fs.writeFileSync(html, fs.readFileSync(html, 'utf8').replace('<html lang="en">',
 const manifest = JSON.parse(fs.readFileSync(path.join(app, 'manifest.webmanifest'), 'utf8'));
 fs.writeFileSync(path.join(app, 'manifest.webmanifest'), JSON.stringify({ ...manifest, scope: '../' }, null, 2) + '\n');
 
+// Its own files get ?v=<hash of their contents> too: Pages lets a phone keep files for 10 minutes, and after an update
+// the new page with the old script or stylesheet would fall apart.
+const stamp = (file) => createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0, 8);
+const css = path.join(app, 'style.css');
+fs.writeFileSync(css, fs.readFileSync(css, 'utf8').replace(/url\(([\w-]+\.woff2)\)/g, (m, f) => `url(${f}?v=${stamp(path.join(app, f))})`));
+fs.writeFileSync(html, fs.readFileSync(html, 'utf8').replace(/((?:href|src)=")((?:vendor\/)?[\w-]+\.(?:css|js))"/g, (m, pre, f) => `${pre}${f}?v=${stamp(path.join(app, f))}"`));
+
 // The service worker and the icons its notifications use (relative to it).
 fs.copyFileSync(path.join(web, 'sw.js'), path.join(out, 'sw.js'));
 for (const f of ['icon-192.png', 'icon-512.png']) fs.copyFileSync(path.join(web, f), path.join(out, f));

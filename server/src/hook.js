@@ -69,7 +69,9 @@ function send() {
     const wantHold = event === 'stop' && attended;
     posts.push(post(REMOTE_ADMIN_PORT, '/hook', {
       session: sessionId, agent, event, state, text, transcript: data.transcript_path || '', cwd: data.cwd || '', hold: wantHold,
-      mode: process.env.BRIDGE_REMOTE_RUN === sessionId ? '' : String(data.permission_mode || ''),
+      // The mode the person picked. A headless run on the same session (the phone's own, or anyone's `claude -p`) has
+      // its own mode, usually default: taking that one over made the phone ask at every step.
+      mode: attended && process.env.BRIDGE_REMOTE_RUN !== sessionId ? String(data.permission_mode || '') : '',
     }, token).then((r) => {
       if (wantHold && r?.hold) { clearTimeout(quit); return hold(sessionId, token, { transcript: data.transcript_path || '', cwd: data.cwd || '' }); }
     }));

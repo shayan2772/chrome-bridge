@@ -56,7 +56,7 @@ fs.writeFileSync(TRANSCRIPT3, [
 fs.utimesSync(TRANSCRIPT3, new Date(t0 / 1000), new Date(t0 / 1000));
 
 // BRIDGE_REMOTE_HOLD=on covers waiting while a phone has the session open; the last check runs without it (default).
-const env = { ...process.env, BRIDGE_REMOTE_HOLD: 'on', CLAUDECODE: '1', BRIDGE_CLAUDE: path.join(DIR, 'test', 'fake-claude.mjs'), CLAUDE_CONFIG_DIR: CLAUDE_HOME, BRIDGE_REMOTE_PORT: String(PHONE), BRIDGE_REMOTE_ADMIN_PORT: String(ADMIN), BRIDGE_REMOTE_FILE: STATE, BRIDGE_REMOTE_TUNNEL: 'off', BRIDGE_REMOTE_APP: `http://127.0.0.1:${APP}/app/`, BRIDGE_REMOTE_PUSH_LOG: PUSH_LOG, BRIDGE_TOKEN: TOKEN, BRIDGE_PORT: '18799' };
+const env = { ...process.env, BRIDGE_REMOTE_HOLD: 'on', CLAUDECODE: '1', BRIDGE_CLAUDE: path.join(DIR, 'test', 'fake-claude.mjs'), CLAUDE_CONFIG_DIR: CLAUDE_HOME, BRIDGE_REMOTE_PORT: String(PHONE), BRIDGE_REMOTE_ADMIN_PORT: String(ADMIN), BRIDGE_REMOTE_FILE: STATE, BRIDGE_REMOTE_TUNNEL: 'off', BRIDGE_REMOTE_APP: `http://127.0.0.1:${APP}/app/`, BRIDGE_REMOTE_PUSH_LOG: PUSH_LOG, BRIDGE_TOKEN: TOKEN, BRIDGE_PORT: '18799', BRIDGE_REMOTE_SELF_UPDATE: 'off' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const results = [];
 async function check(name, fn) {
@@ -258,14 +258,14 @@ try {
   });
 
   // A Claude Code session started the usual way: only its hooks, no `bridge run`.
-  const stopHook = (extraEnv = {}) => {
+  const stopHook = (extraEnv = {}, extraInput = {}) => {
     const p = spawn(process.execPath, [path.join(DIR, 'src/hook.js'), 'stop'], {
       env: { ...env, BRIDGE_PTY: '', CLAUDE_CODE_SESSION_ATTENDED: '', CLAUDE_CODE_ENTRYPOINT: 'cli', BRIDGE_HOLD_MAX_S: '60', ...extraEnv }, stdio: ['pipe', 'pipe', 'inherit'],
     });
     let out = '';
     p.stdout.on('data', (d) => { out += d; });
     const exited = new Promise((r) => p.on('exit', () => r(out)));
-    p.stdin.end(JSON.stringify({ session_id: SID, transcript_path: TRANSCRIPT, cwd: '/tmp/shop', last_assistant_message: 'Dark mode is in. Want me to deploy it?' }));
+    p.stdin.end(JSON.stringify({ session_id: SID, transcript_path: TRANSCRIPT, cwd: '/tmp/shop', last_assistant_message: 'Dark mode is in. Want me to deploy it?', ...extraInput }));
     return { p, exited, finished: () => p.exitCode !== null };
   };
   const liveId = `s-${SID}`;
@@ -375,6 +375,13 @@ try {
     for (const want of [`resume=${SID2}`, `run=${SID2}`, 'nested=no', 'prompt-tool=true', 'mode=auto', `cwd=${fs.realpathSync(OUT)}`]) assert(said.includes(want), `${want} missing: ${said}`);
     assert(chat.items.some((i) => i.role === 'you' && i.text === 'add a footer' && !i.note), JSON.stringify(chat.items.slice(-3)));
     await ph.waitFor((m) => m.type === 'sessions' && m.list.some((x) => x.id === wakeId && x.status === 'idle' && !x.woken), 6000);
+  });
+
+  await check('a headless run on a session does not replace the permission mode the person picked for it', async () => {
+    const h = stopHook({ CLAUDE_CODE_ENTRYPOINT: 'sdk-cli' }, { session_id: SID2, transcript_path: TRANSCRIPT2, cwd: OUT, permission_mode: 'default' });
+    await within(h.exited, 3000, 'stop hook');
+    const s2 = (await admin('GET', '/status')).body.sessions.find((x) => x.id === wakeId);
+    assert(s2.mode === 'auto', `mode is now "${s2.mode}"`);
   });
 
   await check('older chats: the phone lists closed chats from this computer, and one it resumes is woken by its next message', async () => {
@@ -520,6 +527,18 @@ try {
     for (let i = 0; i < 8; i++) await phone({ k: `wrong-${i}`, device: { id: 'x' } }).closed;
     const p = phone({ k: secret(), device: { id: 'x' } });
     assert((await p.closed).code === 4429, 'not locked out after 8 wrong links');
+  });
+
+  await check('after an update the service replaces itself with the new code, and keeps its phones and sessions', async () => {
+    const was = (await admin('GET', '/status')).body;
+    const keep = secret();
+    assert((await admin('POST', '/reload')).body.ok === true, 'it did not hand over');
+    let now = null;
+    for (let i = 0; i < 100 && !(now?.pid && now.pid !== was.pid); i++) { await sleep(100); now = (await admin('GET', '/status').catch(() => null))?.body; }
+    assert(now?.pid && now.pid !== was.pid, 'the new copy never took over');
+    assert(secret() === keep && now.enabled === was.enabled && now.devices.length === was.devices.length, 'it lost its state');
+    assert(now.sessions.some((x) => x.id === wakeId), 'it forgot the sessions');
+    await admin('POST', '/stop');
   });
 } finally {
   await browser?.close();

@@ -138,7 +138,7 @@ try {
   await sleep(400);
   shots.list = await phone.screenshot();
   await phone.locator('#sessions li', { hasText: 'Shop dark mode' }).click();
-  await phone.locator('#chat li.md ul').waitFor({ timeout: 8000 });
+  await phone.locator('#chat .md ul').waitFor({ timeout: 8000 });
   await phone.locator('#text').fill('Yes, deploy it to staging');
   await phone.locator('#text').blur();
   await sleep(400);
