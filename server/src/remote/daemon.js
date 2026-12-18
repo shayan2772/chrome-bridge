@@ -29,7 +29,7 @@ import { WebSocketServer } from 'ws';
 import QRCode from 'qrcode';
 import { REMOTE_PORT, REMOTE_ADMIN_PORT, REMOTE_FILE, REMOTE_APP_URL, EXTENSION_IDS, PROJECT_DIR, getToken } from '../config.js';
 import { agentKey, agentName } from '../agent.js';
-import { findTranscript, safeTranscript, readTranscript } from './transcript.js';
+import { findTranscript, safeTranscript, readTranscript, listTranscripts, startCwd } from './transcript.js';
 
 const require = createRequire(import.meta.url);
 const webpush = require('web-push');
@@ -209,7 +209,9 @@ function wake(s) {
     return pushChat(s);
   }
   refreshChat(s);
-  const cwd = s.cwd && fs.existsSync(s.cwd) ? s.cwd : os.homedir();
+  // The folder the conversation started in, where --resume finds it (a later cd moves the folder the hooks report).
+  const start = s.transcript ? startCwd(s.transcript) : '';
+  const cwd = [start, s.cwd].find((d) => d && fs.existsSync(d)) || os.homedir();
   const text = s.queue.map((m) => m.text).join('\n\n');
   for (const m of s.queue) m.delivered = true;
   s.queue = [];
@@ -643,6 +645,26 @@ phoneWss.on('connection', (ws, req) => {
       if (live.hold) deliver(live, live.hold);
       else if (canWake(live)) wake(live);
       else pushChat(live);
+    } else if (m.type === 'history') {
+      // Older chats on this computer that aren't in the list: closed in VS Code or the terminal, or from before.
+      const shown = new Set([...sessions.values()].filter((s) => s.kind === 'live' && !s.endedAt).map((s) => s.sid));
+      const list = listTranscripts(100, shown).map((x) => ({ ...x, folder: path.basename(x.cwd || ''), cwd: undefined }));
+      send(ws, { type: 'history', list });
+    } else if (m.type === 'resume') {
+      // One of them back in the list, idle: a message from the phone wakes it (claude -p --resume, in its own folder),
+      // the same way as a session that is open on the computer.
+      const sid = String(m.sid || '');
+      const file = findTranscript(sid);
+      if (!file) return send(ws, { type: 'resumed', sid, error: 'That chat isn\'t on this computer any more.' });
+      const s = liveSession(sid, 'claude');
+      s.transcript = s.transcript || file;
+      s.cwd = s.cwd || startCwd(file);
+      if (s.status !== 'working' && s.status !== 'asking') s.status = 'idle';
+      s.active = Date.now();
+      refreshChat(s);
+      saveSoon();
+      pushSessions();
+      send(ws, { type: 'resumed', sid, id: s.id });
     } else if (live && m.type === 'permission') {
       const a = live.asks.get(String(m.ask || ''));
       if (a) answerAsk(live, a, m.allow === true, m.allow === true ? '' : 'denied from the phone');

@@ -43,6 +43,18 @@ fs.writeFileSync(TRANSCRIPT2, [
   { type: 'ai-title', aiTitle: 'Landing page', sessionId: SID2 },
 ].map((e) => JSON.stringify(e)).join('\n') + '\n');
 
+// A third chat, closed: not open anywhere, so only the phone's Older chats list has it. Its shell later moved with cd;
+// a resumed run must still start in the folder the chat started in, where --resume finds it.
+const SID3 = '33333333-4444-4555-8666-777777777777';
+const TRANSCRIPT3 = path.join(CLAUDE_HOME, 'projects', '-tmp-old', `${SID3}.jsonl`);
+fs.mkdirSync(path.dirname(TRANSCRIPT3), { recursive: true });
+fs.writeFileSync(TRANSCRIPT3, [
+  { type: 'user', message: { role: 'user', content: 'Fix the invoice export' }, timestamp: new Date(t0).toISOString(), cwd: OUT, sessionId: SID3 },
+  { type: 'assistant', message: { id: 'o1', role: 'assistant', content: [{ type: 'text', text: 'The export is fixed.' }] }, timestamp: new Date(t0 + 1000).toISOString(), cwd: path.join(OUT, 'claude-home') },
+  { type: 'ai-title', aiTitle: 'Invoice export', sessionId: SID3 },
+].map((e) => JSON.stringify(e)).join('\n') + '\n');
+fs.utimesSync(TRANSCRIPT3, new Date(t0 / 1000), new Date(t0 / 1000));
+
 // BRIDGE_REMOTE_HOLD=on covers waiting while a phone has the session open; the last check runs without it (default).
 const env = { ...process.env, BRIDGE_REMOTE_HOLD: 'on', CLAUDECODE: '1', BRIDGE_CLAUDE: path.join(DIR, 'test', 'fake-claude.mjs'), CLAUDE_CONFIG_DIR: CLAUDE_HOME, BRIDGE_REMOTE_PORT: String(PHONE), BRIDGE_REMOTE_ADMIN_PORT: String(ADMIN), BRIDGE_REMOTE_FILE: STATE, BRIDGE_REMOTE_TUNNEL: 'off', BRIDGE_REMOTE_APP: `http://127.0.0.1:${APP}/app/`, BRIDGE_REMOTE_PUSH_LOG: PUSH_LOG, BRIDGE_TOKEN: TOKEN, BRIDGE_PORT: '18799' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -363,6 +375,31 @@ try {
     for (const want of [`resume=${SID2}`, `run=${SID2}`, 'nested=no', 'prompt-tool=true', 'mode=auto', `cwd=${fs.realpathSync(OUT)}`]) assert(said.includes(want), `${want} missing: ${said}`);
     assert(chat.items.some((i) => i.role === 'you' && i.text === 'add a footer' && !i.note), JSON.stringify(chat.items.slice(-3)));
     await ph.waitFor((m) => m.type === 'sessions' && m.list.some((x) => x.id === wakeId && x.status === 'idle' && !x.woken), 6000);
+  });
+
+  await check('older chats: the phone lists closed chats from this computer, and one it resumes is woken by its next message', async () => {
+    ph.send({ type: 'history' });
+    const { list } = await ph.waitFor((m) => m.type === 'history');
+    const old = list.find((x) => x.sid === SID3);
+    assert(old && old.title === 'Invoice export' && old.folder === path.basename(OUT) && old.last === 'The export is fixed.', JSON.stringify(list));
+    assert(!list.some((x) => x.sid === SID || x.sid === SID2), 'sessions already in the list were offered again');
+    assert(!list.some((x) => 'cwd' in x), 'the full folder path was sent to the phone');
+    ph.send({ type: 'resume', sid: '../../etc/passwd' });
+    assert((await ph.waitFor((m) => m.type === 'resumed' && m.sid === '../../etc/passwd')).error, 'a bad id was accepted');
+    ph.send({ type: 'resume', sid: SID3 });
+    const { id } = await ph.waitFor((m) => m.type === 'resumed' && m.sid === SID3);
+    await ph.waitFor((m) => m.type === 'sessions' && m.list.some((x) => x.id === id && x.title === 'Invoice export' && x.status === 'idle' && x.reachable));
+    ph.send({ type: 'open', id });
+    ph.send({ type: 'send', id, text: 'also export to CSV' });
+    const chat = await ph.waitFor((m) => m.type === 'chat' && m.id === id && m.items.some((i) => i.role === 'agent' && i.text.startsWith('Woken:')), 6000);
+    const woke = chat.items.find((i) => i.text.startsWith('Woken:')).text;
+    assert(woke.includes(`resume=${SID3}`) && woke.includes(`cwd=${fs.realpathSync(OUT)}`), woke);
+    const first = ph.msgs.filter((m) => m.type === 'history').length;
+    ph.send({ type: 'history' });
+    for (let i = 0; i < 40 && ph.msgs.filter((m) => m.type === 'history').length === first; i++) await sleep(50);
+    const again = ph.msgs.filter((m) => m.type === 'history').at(-1);
+    assert(!again.list.some((x) => x.sid === SID3), 'a resumed chat is still offered as an older chat');
+    ph.send({ type: 'open', id: wakeId }); // back to the session the next checks use
   });
 
   await check('a phone turns notifications on (a real push service only) and gets none while it is on screen', async () => {

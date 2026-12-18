@@ -52,8 +52,8 @@
 
   // ------------------------------------------------------------ views and address (?s=<id>&tab=chat|terminal)
   const show = (view) => {
-    for (const v of ['v-msg', 'v-list', 'v-session']) $(v).hidden = v !== view;
-    $('back').hidden = view !== 'v-session';
+    for (const v of ['v-msg', 'v-list', 'v-session', 'v-old']) $(v).hidden = v !== view;
+    $('back').hidden = view !== 'v-session' && view !== 'v-old';
   };
   const message = (title, text, code = '') => {
     $('msg-title').textContent = title;
@@ -63,7 +63,7 @@
   };
   const route = () => {
     const p = new URLSearchParams(location.search);
-    return { s: p.get('s'), tab: p.get('tab') === 'terminal' ? 'terminal' : 'chat' };
+    return { s: p.get('s'), tab: p.get('tab') === 'terminal' ? 'terminal' : 'chat', old: p.get('old') === '1' };
   };
   // In a browser tab of the phone app's site, the address keeps the link (computer, secret, and once approved this
   // phone's id and token): "Add to Home Screen" saves the address as it is, and the Home Screen app, which has its own
@@ -74,6 +74,7 @@
     history[push ? 'pushState' : 'replaceState'](null, '', (s ? `?s=${encodeURIComponent(s)}&tab=${tab}` : location.pathname) + linkHash());
     render();
   };
+  const goOld = () => { history.pushState(null, '', `?old=1${linkHash()}`); render(); };
   addEventListener('popstate', render);
   $('back').onclick = () => go(null);
   for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => go(route().s, b.dataset.tab, false);
@@ -108,11 +109,13 @@
 
   function render() {
     if (!ready) return;
-    const { s, tab } = route();
+    const { s, tab, old } = route();
     const sess = s && sessions.find((x) => x.id === s);
     if (!sess) {
       if (openId) { send({ type: 'close' }); openId = null; }
       header(null);
+      if (old) return showOld();
+      oldShown = false;
       show('v-list');
       const list = $('sessions');
       list.replaceChildren(...sessions.map((x) => {
@@ -154,6 +157,38 @@
     if (view === 'terminal') requestAnimationFrame(scaleTerm);
     else scrollChat(true);
   }
+
+  // ------------------------------------------------------------ older chats (on the computer, not open there)
+  // Tap one and it joins the list above, idle: your next message wakes it in its own folder on the computer.
+  let oldChats = null;
+  let oldShown = false;
+  function showOld() {
+    show('v-old');
+    if (!oldShown) { oldShown = true; oldChats = null; $('old-q').value = ''; send({ type: 'history' }); }
+    drawOld();
+  }
+  const when = (at) => {
+    const d = new Date(at);
+    return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      : d.toLocaleDateString([], { day: 'numeric', month: 'short' });
+  };
+  function drawOld() {
+    const note = $('old-note');
+    if (!oldChats) { $('old-list').replaceChildren(); note.textContent = 'Loading…'; return; }
+    const q = $('old-q').value.trim().toLowerCase();
+    const list = oldChats.filter((x) => !q || `${x.title} ${x.folder} ${x.last}`.toLowerCase().includes(q));
+    note.textContent = list.length ? '' : q ? 'No older chat matches that.' : 'No older chats on this computer.';
+    $('old-list').replaceChildren(...list.map((x) => {
+      const li = document.createElement('li');
+      li.append(logo({ agent: 'claude', logo: true }), el('span', 't', x.title || x.folder || 'Claude Code chat'), el('span', 'when', when(x.at)));
+      if (x.folder) li.append(el('span', 'c', x.folder));
+      li.append(el('span', 'l', `${x.lastRole === 'you' ? 'You: ' : ''}${plain(x.last)}`));
+      li.onclick = () => { li.classList.add('busy'); send({ type: 'resume', sid: x.sid }); };
+      return li;
+    }));
+  }
+  $('old-q').addEventListener('input', drawOld);
+  $('older').onclick = goOld;
 
   // Whether a message reaches a live session now, later, or not until it runs again on the computer.
   function reach(s) {
@@ -392,7 +427,14 @@
         render(); notifUI(); resubscribe();
       }
       else if (m.type === 'push-state') { pushOn = m.on; allTurns = m.allTurns; notifUI(); }
-      else if (m.type === 'sessions') { sessions = m.list; render(); }
+      else if (m.type === 'sessions') { sessions = m.list; if (!route().old) render(); }
+      else if (m.type === 'history') { oldChats = m.list; if (route().old) drawOld(); }
+      else if (m.type === 'resumed') {
+        if (m.error) { oldChats = (oldChats || []).filter((x) => x.sid !== m.sid); drawOld(); $('old-note').textContent = m.error; return; }
+        oldShown = false;
+        history.replaceState(null, '', `?s=${encodeURIComponent(m.id)}&tab=chat${linkHash()}`);
+        render();
+      }
       else if (m.type === 'screen' && m.id === openId) { ensureTerm(m.cols, m.rows); term.reset(); term.write(m.data); }
       else if (m.type === 'out' && m.id === openId && term) term.write(m.data);
       else if (m.type === 'resize' && m.id === openId) ensureTerm(m.cols, m.rows);
@@ -406,6 +448,7 @@
     ws.onclose = (e) => {
       $('net').classList.remove('on');
       ready = false;
+      oldShown = false; // ask for the older chats again once connected
       openId = null;
       const why = CLOSED[e.code];
       if (why) return message(e.reason === 'denied on the computer' ? 'This phone was denied' : why[0], why[1]);

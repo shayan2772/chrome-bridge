@@ -34,14 +34,15 @@ const textOf = (content) => (typeof content === 'string' ? content
 // Text Claude Code puts in the user's turn that the user didn't type.
 const NOISE = /^\s*(<(command-|local-command|system-reminder|bash-|task-notification|user-prompt-submit-hook|ide_)|Caveat: The messages below)/;
 
-export function readTranscript(file, max = 80) {
+// quick: for the list of older chats, read less of the end and look at the start only when the end has no title.
+export function readTranscript(file, max = 80, { quick = false } = {}) {
   let text = '';
   let partial = false;
   try {
     const fd = fs.openSync(file, 'r');
     try {
       const size = fs.fstatSync(fd).size;
-      const start = Math.max(0, size - TAIL_BYTES);
+      const start = Math.max(0, size - (quick ? 256 * 1024 : TAIL_BYTES));
       const buf = Buffer.alloc(size - start);
       fs.readSync(fd, buf, 0, buf.length, start);
       text = buf.toString('utf8');
@@ -84,8 +85,8 @@ export function readTranscript(file, max = 80) {
       else { lastAssistant = { role: 'agent', text: t.slice(0, MAX_TEXT), at, mid: id }; items.push(lastAssistant); }
     }
   }
-  if (partial && !customTitle) {
-    const head = titlesIn(file, 0, 2 * 1024 * 1024);
+  if (partial && !customTitle && !(quick && aiTitle)) {
+    const head = titlesIn(file, 0, (quick ? 512 : 2048) * 1024);
     customTitle = head.customTitle;
     aiTitle = aiTitle || head.aiTitle;
   }
@@ -110,5 +111,49 @@ function titlesIn(file, start, length) {
       }
     } finally { fs.closeSync(fd); }
   } catch {}
+  return out;
+}
+
+// The folder a session was started in (its first entry's cwd). Later entries carry the folder its shell has moved to
+// with cd, but `claude --resume` finds a conversation from the folder it started in.
+export function startCwd(file) {
+  try {
+    const fd = fs.openSync(file, 'r');
+    try {
+      const buf = Buffer.alloc(256 * 1024);
+      const n = fs.readSync(fd, buf, 0, buf.length, 0);
+      for (const line of buf.subarray(0, n).toString('utf8').split('\n')) {
+        if (!line.includes('"cwd"')) continue;
+        try { const e = JSON.parse(line); if (e.cwd) return String(e.cwd); } catch {}
+      }
+    } finally { fs.closeSync(fd); }
+  } catch {}
+  return '';
+}
+
+// The most recent chats on this machine, newest first: every session's own transcript (subagents' are in subfolders
+// and left out), with its title, folder, when it last changed and its last message. Chats with no messages are skipped.
+export function listTranscripts(limit = 100, skip = new Set()) {
+  const root = projectsDir();
+  const files = [];
+  try {
+    for (const d of fs.readdirSync(root)) {
+      let names;
+      try { names = fs.readdirSync(path.join(root, d)); } catch { continue; }
+      for (const n of names) {
+        if (!n.endsWith('.jsonl') || !UUID.test(n.slice(0, -6)) || skip.has(n.slice(0, -6))) continue;
+        const f = path.join(root, d, n);
+        try { files.push({ f, sid: n.slice(0, -6), at: fs.statSync(f).mtimeMs }); } catch {}
+      }
+    }
+  } catch { return []; }
+  files.sort((a, b) => b.at - a.at);
+  const out = [];
+  for (const x of files) {
+    if (out.length >= limit) break;
+    const r = readTranscript(x.f, 1, { quick: true });
+    if (!r.items.length) continue;
+    out.push({ sid: x.sid, title: r.title, cwd: startCwd(x.f) || r.cwd, at: Math.round(x.at), last: r.items[0].text.slice(0, 140), lastRole: r.items[0].role });
+  }
   return out;
 }
